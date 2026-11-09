@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-primary: #FFFDF7;
+    --accent-sky: #BDE7FF;
+    --accent-pink: #FFD6E7;
+    --accent-yellow: #FFF1B8;
+    --accent-green: #CFF5D2;
+    --accent-purple: #E5D5FF;
+  }
+
+  body {
+    font-family: 'Nunito', 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-primary);
+    color: #1E293B;
+    overflow-x: hidden;
+  }
+}
+
+/* Custom cute scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FFFDF7;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+  border: 2px solid #FFFDF7;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Reduced motion support */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

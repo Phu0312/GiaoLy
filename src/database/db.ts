@@ -1,0 +1,68 @@
+import Dexie, { type EntityTable } from 'dexie';
+import { Quiz, Question } from '@/types/quiz';
+import { SEED_QUIZZES, SEED_QUESTIONS } from './seedData';
+
+export interface CustomCategoryRecord {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
+export interface KeyValueRecord {
+  key: string;
+  value: unknown;
+  updatedAt: string;
+}
+
+export class LittleFaithDatabase extends Dexie {
+  quizzes!: EntityTable<Quiz, 'id'>;
+  questions!: EntityTable<Question, 'id'>;
+  customCategories!: EntityTable<CustomCategoryRecord, 'id'>;
+  kvStore!: EntityTable<KeyValueRecord, 'key'>;
+
+  constructor(dbName = 'LittleFaithQuizDB') {
+    super(dbName);
+    this.version(1).stores({
+      quizzes: 'id, title, category, updatedAt, createdAt',
+      questions: 'id, quizId, orderIndex',
+      customCategories: 'id, &name',
+      kvStore: 'key',
+    });
+  }
+}
+
+export const db = new LittleFaithDatabase();
+
+/**
+ * Ensures the 3 sample Catholic Catechism quizzes are seeded on first launch
+ * without overwriting user modifications on subsequent reloads.
+ */
+export async function ensureDatabaseSeeded(database: LittleFaithDatabase = db): Promise<void> {
+  const seedFlag = await database.kvStore.get('initial_seed_v1_completed');
+  const existingCount = await database.quizzes.count();
+
+  if (!seedFlag && existingCount === 0) {
+    await database.transaction('rw', database.quizzes, database.questions, database.kvStore, async () => {
+      await database.quizzes.bulkPut(SEED_QUIZZES);
+      await database.questions.bulkPut(SEED_QUESTIONS);
+      await database.kvStore.put({
+        key: 'initial_seed_v1_completed',
+        value: true,
+        updatedAt: new Date().toISOString(),
+      });
+    });
+  }
+}
+
+/**
+ * Restores the 3 built-in sample quizzes without deleting any user-created quizzes.
+ */
+export async function restoreSampleQuizzes(database: LittleFaithDatabase = db): Promise<void> {
+  await database.transaction('rw', database.quizzes, database.questions, async () => {
+    for (const sq of SEED_QUIZZES) {
+      await database.questions.where('quizId').equals(sq.id).delete();
+    }
+    await database.quizzes.bulkPut(SEED_QUIZZES);
+    await database.questions.bulkPut(SEED_QUESTIONS);
+  });
+}

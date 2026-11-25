@@ -365,7 +365,7 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                   </button>
 
                   {q.sourcePage > 0 && (
-                    <Badge variant="neutral">Trang {q.sourcePage}</Badge>
+                    <Badge variant="neutral">{q.sourceBlockId.match(/^l(\d+)-s(\d+)$/) ? `Bài ${q.sourceBlockId.match(/^l(\d+)-s(\d+)$/)?.[1]} · Slide ${q.sourceBlockId.match(/^l(\d+)-s(\d+)$/)?.[2]}` : `Trang ${q.sourcePage}`}</Badge>
                   )}
 
                   {q.manuallyEdited && (

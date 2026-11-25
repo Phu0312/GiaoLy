@@ -12,6 +12,7 @@ import { createGenerateHandler } from '../../api/ai/generate';
 import { createRegenerateHandler } from '../../api/ai/regenerate';
 import { buildGenerateMessages } from '../../api/_lib/prompts';
 import { callGroqStructuredJson } from '../../api/_lib/groqClient';
+import { DocumentReaderProvider } from '../../api/_lib/documentReader/providerRegistry';
 
 function createMockRes() {
   const headers: Record<string, string> = {};
@@ -107,6 +108,7 @@ describe('AI Quiz Security Tests – API Key, Auth, Origin, Rate Limit & Prompt 
 
     const handler = createExtractHandler({
       rateLimiter: limiter,
+      documentReader: new DocumentReaderProvider({ env: {} }),
       accessCodeOverride: 'giao-ly-2026',
       getConfig: () => ({
         apiKey: 'gsk_test_secret_value_should_never_leak',

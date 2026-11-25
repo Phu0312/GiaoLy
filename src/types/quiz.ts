@@ -74,6 +74,8 @@ export interface QuestionOption {
 export type AiReviewStatus = 'verified' | 'needs_review' | 'manual';
 
 export interface QuestionAiSource {
+  lessonNumber?: number;
+  sourceSlide?: number;
   sourcePage?: number;
   sourceExcerpt?: string;
   sourceBlockId?: string;

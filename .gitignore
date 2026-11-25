@@ -46,3 +46,6 @@ coverage
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Original PowerPoint files are private source material, not deployment assets.
+src/doc/

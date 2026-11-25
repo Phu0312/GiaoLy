@@ -39,6 +39,7 @@ function localAiApiMiddleware(): Plugin {
           '/api/ai/compare-ocr': '/api/ai/compare-ocr.ts',
           '/api/ai/generate': '/api/ai/generate.ts',
           '/api/ai/regenerate': '/api/ai/regenerate.ts',
+          '/api/catechism/library': '/api/catechism/library.ts',
         };
 
         const targetModule = routeMap[pathname];

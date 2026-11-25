@@ -10,7 +10,9 @@
     "typecheck:api": "tsc -p tsconfig.api.json --noEmit",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "import:catechism": "python3 scripts/import_catechism.py",
+    "test:catechism": "python3 scripts/test_import_catechism.py"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",

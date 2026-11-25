@@ -3,6 +3,21 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
+// Node 26 exposes a partial storage global unless --localstorage-file is set.
+const makeStorage = (): Storage => {
+  const values = new Map<string, string>();
+  return {
+    get length() { return values.size; },
+    clear() { values.clear(); },
+    getItem(key) { return values.get(key) ?? null; },
+    key(index) { return Array.from(values.keys())[index] ?? null; },
+    removeItem(key) { values.delete(key); },
+    setItem(key, value) { values.set(String(key), String(value)); },
+  };
+};
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: makeStorage() });
+Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: makeStorage() });
+
 afterEach(() => {
   cleanup();
 });

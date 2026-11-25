@@ -38,6 +38,7 @@ export const SourceEvidenceModal: React.FC<SourceEvidenceModalProps> = ({
   const matchedBlock =
     matchedExtractedPage?.blocks.find((b) => b.id === question.sourceBlockId) ??
     null;
+  const librarySource = question.sourceBlockId.match(/^l(\d+)-s(\d+)$/);
 
   return (
     <div
@@ -57,7 +58,9 @@ export const SourceEvidenceModal: React.FC<SourceEvidenceModalProps> = ({
                 Đối chiếu nguồn sách giáo lý
               </h3>
               <p className="text-xs text-slate-500">
-                {question.sourcePage > 0
+                {librarySource
+                  ? `Bài ${librarySource[1]} • Slide ${librarySource[2]}`
+                  : question.sourcePage > 0
                   ? `Trang ${question.sourcePage}${
                       question.sourceBlockId
                         ? ` • Đoạn ${question.sourceBlockId}`
@@ -123,7 +126,7 @@ export const SourceEvidenceModal: React.FC<SourceEvidenceModalProps> = ({
             {matchedExtractedPage && (
               <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
                 <p className="text-xs font-bold text-slate-800">
-                  Nội dung đã đọc từ Trang {matchedExtractedPage.pageNumber}:{' '}
+                  Nội dung đã đọc từ {librarySource ? `Bài ${librarySource[1]}` : `Trang ${matchedExtractedPage.pageNumber}`}:{' '}
                   {matchedExtractedPage.lessonTitle || '(Chưa có tiêu đề)'}
                 </p>
                 <div className="space-y-2 max-h-60 overflow-y-auto pr-1">

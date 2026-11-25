@@ -4,6 +4,25 @@
 
 Website trò chơi đố vui giáo lý Công giáo dành cho thiếu nhi từ **7–10 tuổi**, được thiết kế chuyên biệt để **Giáo lý viên** tổ chức trò chơi trực quan trên TV, máy chiếu (16:9) hoặc laptop trong lớp giáo lý.
 
+## Thư viện PowerPoint: Đến Bàn Tiệc Thánh
+
+Chạy `npm run import:catechism` sau khi đặt `.pptx` vào `src/doc/ĐẾN_BÀN_TIỆC_THÁNH`.
+Script đọc OOXML, ghi bài học vào `data/catechism/lesson-*.json` và báo cáo vào
+`data/catechism/import-report.json`. Chạy lại không xử lý tệp chưa đổi và không ghi đè
+bài có `reviewStatus: "approved"` hoặc `manuallyEdited: true`. Tệp không rõ số bài,
+trùng số bài, lỗi đọc và tên tệp không khớp số bài trên slide đầu được ghi trong báo cáo.
+Tệp `.ppt` cũ cần chuyển đổi bằng công cụ thật trước khi import.
+
+PowerPoint gốc nằm ngoài Git và ngoài thư mục public. API `/api/catechism/library`
+đọc JSON trên server và yêu cầu cấu hình `AI_ACCESS_CODE` trên máy chủ trước khi mở thư viện.
+Giao diện cho giáo lý viên duyệt nội dung từng slide; bản sửa nội dung và đề chưa lưu
+được giữ trong trình duyệt của chính họ. Chỉ câu hỏi đã được giáo lý viên lưu mới
+vào ngân hàng câu hỏi hiện có. Chạy `npm run test:catechism` để kiểm tra import.
+
+Ảnh trong slide được ghi nhận bằng tên shape và số slide; hiện chưa hiển thị ảnh gốc
+vì quyền phân phối tài liệu chưa được xác nhận. Slide chỉ có ảnh được ghi
+"Chưa trích xuất được nội dung" và không gửi sang Groq để suy đoán.
+
 ---
 
 ## 🌟 Điểm nổi bật

@@ -21,6 +21,7 @@ import { GamePresentationPage } from '@/features/game-player/GamePresentationPag
 import { DeleteConfirmModal } from '@/features/quiz-management/DeleteConfirmModal';
 import { ImportExportModal } from '@/features/import-export/ImportExportModal';
 import { AiQuizWizardPage } from '@/features/ai-quiz-generator/AiQuizWizardPage';
+import { CatechismLibraryPage } from '@/features/catechism-library/CatechismLibraryPage';
 import {
   exportQuizToExcel,
   exportQuizToJson,
@@ -28,7 +29,7 @@ import {
 import { CUTE_ILLUSTRATIONS } from '@/assets/illustrations';
 import { audioManager } from '@/services/audioManager';
 
-type ActiveView = 'shell' | 'editor' | 'ai-wizard' | 'presentation';
+type ActiveView = 'shell' | 'editor' | 'ai-wizard' | 'library' | 'presentation';
 
 export const App: React.FC = () => {
   const {
@@ -223,6 +224,22 @@ export const App: React.FC = () => {
     );
   }
 
+  if (view === 'library') {
+    return <CatechismLibraryPage
+      onBack={() => setView('shell')}
+      onSaveQuiz={async (metadata, questions) => {
+        const created = await createQuiz(metadata, questions);
+        setActiveTab('quizzes'); setView('shell');
+        showToast(`Đã lưu bộ câu hỏi "${created.title}".`);
+        return created;
+      }}
+      onSaveAndPlay={async (metadata, questions) => {
+        const created = await createQuiz(metadata, questions);
+        setSetupQuiz(created); setActiveTab('quizzes'); setView('shell');
+      }}
+    />;
+  }
+
   if (view === 'editor') {
     return (
       <>
@@ -292,6 +309,8 @@ export const App: React.FC = () => {
       )}
 
       {activeTab === 'home' && (
+        <>
+        <div className="mx-auto max-w-6xl px-4 pt-5"><button type="button" onClick={() => setView('library')} className="rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow hover:bg-blue-700">Thư viện giáo lý · Tạo câu hỏi từ PowerPoint</button></div>
         <DashboardPage
           quizzes={quizzes}
           isLoading={isLoading}
@@ -314,6 +333,7 @@ export const App: React.FC = () => {
           onResumeSavedSession={handleResumeSavedSession}
           onDiscardSavedSession={handleDiscardSavedSession}
         />
+        </>
       )}
 
       {activeTab === 'quizzes' && (

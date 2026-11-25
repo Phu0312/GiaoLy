@@ -27,6 +27,8 @@ export const quizAiMetaSchema = z
 
 export const questionAiSourceSchema = z
   .object({
+    lessonNumber: z.number().int().min(1).max(99).optional(),
+    sourceSlide: z.number().int().min(1).max(999).optional(),
     sourcePage: z.number().int().min(0).optional(),
     sourceExcerpt: z.string().max(600).optional(),
     sourceBlockId: z.string().max(80).optional(),

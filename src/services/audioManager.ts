@@ -41,14 +41,12 @@ function createMelodyWavDataUri(
     const vol = note.volume ?? 0.35;
     for (let i = 0; i < noteSamples && sampleOffset < numSamples; i++) {
       const t = i / sampleRate;
-      // Smooth envelope (attack + exponential decay like a music box / xylophone)
       const attack = Math.min(1, i / (sampleRate * 0.012));
       const decay = Math.exp((-3.5 * i) / noteSamples);
       const envelope = attack * decay;
 
       let sample = 0;
       if (note.freq > 0) {
-        // Fundamental + soft octave harmonic for warm chime tone
         sample =
           (Math.sin(2 * Math.PI * note.freq * t) * 0.8 +
             Math.sin(2 * Math.PI * note.freq * 2 * t) * 0.2) *
@@ -71,7 +69,17 @@ function createMelodyWavDataUri(
   return `data:audio/wav;base64,${base64}`;
 }
 
-export type SoundEffectType = 'tick' | 'timeout' | 'reveal' | 'select' | 'victory';
+export type SoundEffectType =
+  | 'tick'
+  | 'timeout'
+  | 'reveal'
+  | 'select'
+  | 'click'
+  | 'victory'
+  | 'wheel'
+  | 'gift'
+  | 'tile'
+  | 'step';
 
 class AudioManager {
   private unlocked = false;
@@ -79,10 +87,6 @@ class AudioManager {
   private sounds: Partial<Record<SoundEffectType, Howl>> = {};
   private bgmHowl: Howl | null = null;
   private isBgmPlaying = false;
-
-  constructor() {
-    // Lazy initialization after user interaction
-  }
 
   public unlock(): void {
     if (this.unlocked) return;
@@ -99,26 +103,23 @@ class AudioManager {
     if (Object.keys(this.sounds).length > 0) return;
 
     try {
-      // Soft woodblock/music-box tick for countdown
-      const tickUri = createMelodyWavDataUri([{ freq: 880, duration: 0.07, volume: 0.25 }]);
-      // Gentle chime when child selects an answer
+      const tickUri = createMelodyWavDataUri([
+        { freq: 880, duration: 0.07, volume: 0.25 },
+      ]);
       const selectUri = createMelodyWavDataUri([
         { freq: 523.25, duration: 0.09, volume: 0.3 },
         { freq: 659.25, duration: 0.14, volume: 0.3 },
       ]);
-      // Gentle two-tone bell when time is up (not harsh!)
       const timeoutUri = createMelodyWavDataUri([
         { freq: 587.33, duration: 0.22, volume: 0.32 },
         { freq: 440.0, duration: 0.38, volume: 0.32 },
       ]);
-      // Cheerful ascending major triad for revealing the correct answer
       const revealUri = createMelodyWavDataUri([
-        { freq: 523.25, duration: 0.12, volume: 0.38 }, // C5
-        { freq: 659.25, duration: 0.12, volume: 0.38 }, // E5
-        { freq: 783.99, duration: 0.14, volume: 0.38 }, // G5
-        { freq: 1046.5, duration: 0.38, volume: 0.42 }, // C6
+        { freq: 523.25, duration: 0.12, volume: 0.38 },
+        { freq: 659.25, duration: 0.12, volume: 0.38 },
+        { freq: 783.99, duration: 0.14, volume: 0.38 },
+        { freq: 1046.5, duration: 0.38, volume: 0.42 },
       ]);
-      // Celebration fanfare when finishing the quiz
       const victoryUri = createMelodyWavDataUri([
         { freq: 523.25, duration: 0.14, volume: 0.4 },
         { freq: 659.25, duration: 0.14, volume: 0.4 },
@@ -127,7 +128,26 @@ class AudioManager {
         { freq: 783.99, duration: 0.14, volume: 0.38 },
         { freq: 1046.5, duration: 0.48, volume: 0.45 },
       ]);
-      // Gentle music-box loop for optional background music
+      const wheelUri = createMelodyWavDataUri([
+        { freq: 659.25, duration: 0.06, volume: 0.28 },
+        { freq: 783.99, duration: 0.06, volume: 0.28 },
+        { freq: 987.77, duration: 0.08, volume: 0.3 },
+        { freq: 1174.66, duration: 0.18, volume: 0.35 },
+      ]);
+      const giftUri = createMelodyWavDataUri([
+        { freq: 587.33, duration: 0.1, volume: 0.35 },
+        { freq: 739.99, duration: 0.1, volume: 0.35 },
+        { freq: 880.0, duration: 0.12, volume: 0.38 },
+        { freq: 1174.66, duration: 0.35, volume: 0.42 },
+      ]);
+      const tileUri = createMelodyWavDataUri([
+        { freq: 698.46, duration: 0.08, volume: 0.3 },
+        { freq: 880.0, duration: 0.12, volume: 0.32 },
+      ]);
+      const stepUri = createMelodyWavDataUri([
+        { freq: 523.25, duration: 0.08, volume: 0.28 },
+        { freq: 783.99, duration: 0.15, volume: 0.32 },
+      ]);
       const bgmUri = createMelodyWavDataUri([
         { freq: 523.25, duration: 0.45, volume: 0.12 },
         { freq: 659.25, duration: 0.45, volume: 0.12 },
@@ -144,6 +164,10 @@ class AudioManager {
       this.sounds.timeout = new Howl({ src: [timeoutUri], volume: 0.6 });
       this.sounds.reveal = new Howl({ src: [revealUri], volume: 0.75 });
       this.sounds.victory = new Howl({ src: [victoryUri], volume: 0.8 });
+      this.sounds.wheel = new Howl({ src: [wheelUri], volume: 0.65 });
+      this.sounds.gift = new Howl({ src: [giftUri], volume: 0.75 });
+      this.sounds.tile = new Howl({ src: [tileUri], volume: 0.55 });
+      this.sounds.step = new Howl({ src: [stepUri], volume: 0.6 });
       this.bgmHowl = new Howl({ src: [bgmUri], loop: true, volume: 0.25 });
     } catch {
       // Safe fallback if AudioContext/Howler unavailable in test environment
@@ -170,13 +194,18 @@ class AudioManager {
     }
     try {
       this.initSounds();
-      const sound = this.sounds[effect];
+      const mapped = effect === 'click' ? 'select' : effect;
+      const sound = this.sounds[mapped];
       if (sound && this.volume > 0) {
         sound.play();
       }
     } catch {
       // Ignore audio errors
     }
+  }
+
+  public playEffect(effect: SoundEffectType): void {
+    this.play(effect);
   }
 
   public startBgm(): void {

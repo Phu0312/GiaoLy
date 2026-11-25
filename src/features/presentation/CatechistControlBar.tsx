@@ -12,14 +12,18 @@ import {
   Volume2,
   VolumeX,
   LogOut,
-  ChevronDown,
-  ChevronUp,
   Keyboard,
   Music,
+  Gift,
+  MoreHorizontal,
+  Heart,
+  Sparkles,
 } from 'lucide-react';
-import { GamePhase, GameSettings } from '@/types/quiz';
+import { GamePhase, GameSettings, LiturgicalSeasonId } from '@/types/quiz';
 import { Button } from '@/components/ui/button';
+import { PopoverMenu } from '@/components/ui/popover-menu';
 import { audioManager } from '@/services/audioManager';
+import { LITURGICAL_SEASONS } from '@/utils/themes';
 
 interface CatechistControlBarProps {
   currentIndex: number;
@@ -38,6 +42,7 @@ interface CatechistControlBarProps {
   onToggleFullscreen: () => void;
   onUpdateSettings: (partial: Partial<GameSettings>) => void;
   onExitGame: () => void;
+  onOpenGiftBox?: () => void;
 }
 
 export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
@@ -57,43 +62,27 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
   onToggleFullscreen,
   onUpdateSettings,
   onExitGame,
+  onOpenGiftBox,
 }) => {
-  const [collapsed, setCollapsed] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const [showAudioMenu, setShowAudioMenu] = useState(false);
 
   const isRevealed = phase === 'answer_revealed';
-
-  if (collapsed) {
-    return (
-      <div className="fixed bottom-2 right-3 z-40">
-        <button
-          type="button"
-          onClick={() => setCollapsed(false)}
-          className="flex items-center gap-1.5 rounded-full border-2 border-sky-300 bg-white/95 backdrop-blur px-3.5 py-1.5 text-xs font-extrabold text-sky-900 shadow-md hover:bg-sky-50"
-          title="Mở thanh điều khiển Giáo lý viên"
-        >
-          <ChevronUp className="w-3.5 h-3.5 text-sky-600" />
-          <span>Điều khiển</span>
-        </button>
-      </div>
-    );
-  }
+  const isClassic = settings.gameMode === 'classic-quiz';
 
   return (
-    <footer className="relative z-30 h-13 shrink-0 w-full border-t-2 border-[#BDE7FF] bg-white/95 backdrop-blur-md px-3 sm:px-6 py-1.5">
-      {/* Popover: Keyboard Shortcuts Help */}
+    <footer className="relative z-30 h-16 shrink-0 w-full border-t border-slate-200 bg-white/95 backdrop-blur-md px-4 sm:px-6 flex items-center">
+      {/* Keyboard Shortcuts Overlay Popover */}
       {showShortcuts && (
-        <div className="absolute bottom-full right-4 mb-2 w-80 rounded-3xl border-3 border-sky-200 bg-white p-4 shadow-2xl z-50">
+        <div className="absolute bottom-full right-4 mb-2 w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl z-50">
           <div className="flex items-center justify-between mb-2">
-            <h4 className="flex items-center gap-1.5 text-sm font-black text-slate-800">
-              <Keyboard className="w-4 h-4 text-sky-600" />
-              Bảng phím tắt Giáo lý viên
+            <h4 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+              <Keyboard className="w-4 h-4 text-blue-600" />
+              Phím tắt trình chiếu
             </h4>
             <button
               type="button"
               onClick={() => setShowShortcuts(false)}
-              className="text-xs font-bold text-slate-400 hover:text-slate-700"
+              className="text-xs font-medium text-slate-400 hover:text-slate-700"
             >
               Đóng
             </button>
@@ -102,18 +91,17 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
             {[
               ['Space', 'Bắt đầu / Tạm dừng giờ'],
               ['Enter', 'Hiện đáp án đúng'],
-              ['→ (ArrowRight)', 'Câu tiếp theo'],
-              ['← (ArrowLeft)', 'Câu trước'],
+              ['→', 'Tiếp tục / Câu tiếp'],
+              ['←', 'Câu trước'],
               ['R', 'Đặt lại thời gian'],
-              ['F', 'Toàn màn hình'],
-              ['Esc', 'Thoát toàn màn hình'],
+              ['F / Esc', 'Toàn màn hình'],
             ].map(([key, desc]) => (
               <div
                 key={key}
-                className="flex items-center justify-between rounded-xl bg-slate-50 px-2.5 py-1"
+                className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5"
               >
-                <span className="font-semibold text-slate-600">{desc}</span>
-                <kbd className="rounded bg-white border border-slate-200 px-2 py-0.5 font-black text-slate-800">
+                <span className="text-slate-600">{desc}</span>
+                <kbd className="rounded bg-white border border-slate-200 px-1.5 py-0.5 font-bold text-slate-800">
                   {key}
                 </kbd>
               </div>
@@ -122,249 +110,311 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
         </div>
       )}
 
-      {/* Popover: Audio Quick Settings */}
-      {showAudioMenu && (
-        <div className="absolute bottom-full right-16 mb-2 w-72 rounded-3xl border-3 border-purple-200 bg-white p-4 shadow-2xl z-50 space-y-3">
-          <div className="flex items-center justify-between">
-            <h4 className="flex items-center gap-1.5 text-sm font-black text-slate-800">
-              <Volume2 className="w-4 h-4 text-purple-600" />
-              Cài đặt âm thanh
-            </h4>
-            <button
-              type="button"
-              onClick={() => setShowAudioMenu(false)}
-              className="text-xs font-bold text-slate-400 hover:text-slate-700"
-            >
-              Đóng
-            </button>
-          </div>
-
-          <div>
-            <div className="flex justify-between text-xs font-bold text-slate-600 mb-1">
-              <span>Âm lượng chung</span>
-              <span>{Math.round(settings.volume * 100)}%</span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={settings.volume}
-              onChange={(e) => {
-                const v = parseFloat(e.target.value);
-                audioManager.setVolume(v);
-                onUpdateSettings({ volume: v });
-              }}
-              className="w-full accent-purple-600"
-            />
-          </div>
-
-          <div className="space-y-2 text-xs font-bold text-slate-700">
-            <label className="flex items-center justify-between cursor-pointer">
-              <span>Âm thanh công bố đáp án</span>
-              <input
-                type="checkbox"
-                checked={settings.revealSoundEnabled}
-                onChange={(e) =>
-                  onUpdateSettings({ revealSoundEnabled: e.target.checked })
-                }
-                className="rounded accent-purple-600 w-4 h-4"
-              />
-            </label>
-            <label className="flex items-center justify-between cursor-pointer">
-              <span>Âm thanh đếm ngược</span>
-              <input
-                type="checkbox"
-                checked={settings.countdownSoundEnabled}
-                onChange={(e) =>
-                  onUpdateSettings({ countdownSoundEnabled: e.target.checked })
-                }
-                className="rounded accent-purple-600 w-4 h-4"
-              />
-            </label>
-            <label className="flex items-center justify-between cursor-pointer">
-              <span className="flex items-center gap-1">
-                <Music className="w-3.5 h-3.5 text-purple-500" />
-                Nhạc nền dịu nhẹ
-              </span>
-              <input
-                type="checkbox"
-                checked={settings.bgmEnabled}
-                onChange={(e) => {
-                  const enabled = e.target.checked;
-                  onUpdateSettings({ bgmEnabled: enabled });
-                  if (enabled) audioManager.startBgm();
-                  else audioManager.stopBgm();
-                }}
-                className="rounded accent-purple-600 w-4 h-4"
-              />
-            </label>
-          </div>
-        </div>
-      )}
-
-      <div className="mx-auto max-w-6xl flex items-center justify-between gap-2">
-        {/* Left: Navigation & Timer Controls */}
-        <div className="flex items-center gap-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={currentIndex <= 0}
-            onClick={onPrev}
-            title="Câu trước (Phím mũi tên trái ←)"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Câu trước</span>
-          </Button>
-
-          {hasTimer && (
+      <div className="mx-auto w-full max-w-6xl flex items-center justify-between gap-3">
+        {/* LEFT: Contextual Back / Timer / Quick Exit */}
+        <div className="flex items-center gap-2">
+          {isClassic ? (
             <>
-              <Button
-                type="button"
-                variant={isTimerRunning ? 'pastelYellow' : 'pastelBlue'}
-                size="sm"
-                disabled={isRevealed}
-                onClick={onToggleTimer}
-                title="Bắt đầu / Tạm dừng đồng hồ (Phím Space)"
-              >
-                {isTimerRunning ? (
-                  <>
-                    <Pause className="w-3.5 h-3.5" />
-                    <span>Tạm dừng</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>Bắt đầu giờ</span>
-                  </>
-                )}
-              </Button>
-
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={onResetTimer}
-                title="Đặt lại đồng hồ (Phím R)"
+                disabled={currentIndex <= 0}
+                onClick={onPrev}
+                title="Câu trước (←)"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">Đặt lại giờ</span>
+                <ChevronLeft className="w-4 h-4" />
+                <span className="hidden sm:inline">Câu trước</span>
               </Button>
-            </>
-          )}
-        </div>
 
-        {/* Center: Quick Reveal / Hide & Next */}
-        <div className="flex items-center gap-2">
-          {!isRevealed ? (
-            <Button
-              type="button"
-              variant="emerald"
-              size="sm"
-              onClick={onRevealAnswer}
-              className="px-4 font-black"
-              title="Công bố đáp án đúng (Phím Enter)"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              Hiện đáp án (Enter)
-            </Button>
+              {hasTimer && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isRevealed}
+                  onClick={onToggleTimer}
+                  title="Bắt đầu / Tạm dừng giờ (Space)"
+                >
+                  {isTimerRunning ? (
+                    <>
+                      <Pause className="w-3.5 h-3.5 text-amber-600" />
+                      <span className="hidden md:inline">Tạm dừng</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-3.5 h-3.5 text-blue-600 fill-current" />
+                      <span className="hidden md:inline">Bắt đầu giờ</span>
+                    </>
+                  )}
+                </Button>
+              )}
+            </>
           ) : (
             <Button
               type="button"
-              variant="pastelYellow"
+              variant="outline"
               size="sm"
-              onClick={onHideAnswer}
-              title="Ẩn đáp án đúng"
+              onClick={onExitGame}
+              title="Thoát trò chơi"
             >
-              <EyeOff className="w-3.5 h-3.5" />
-              Ẩn đáp án
+              <LogOut className="w-3.5 h-3.5 text-slate-500" />
+              <span>Thoát</span>
+            </Button>
+          )}
+        </div>
+
+        {/* CENTER: ONE Unmistakable Primary Action Button for Classic Quiz */}
+        <div className="flex items-center justify-center">
+          {isClassic && (
+            !isRevealed ? (
+              <Button
+                type="button"
+                variant="emerald"
+                size="lg"
+                data-testid="btn-reveal-answer-main"
+                onClick={onRevealAnswer}
+                className="px-6 sm:px-8 font-bold shadow-sm"
+                title="Công bố đáp án đúng (Enter)"
+              >
+                <Eye className="w-4 h-4" />
+                <span>Hiện đáp án</span>
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="default"
+                size="lg"
+                data-testid="btn-next-question-main"
+                onClick={onNext}
+                className="px-6 sm:px-8 font-bold shadow-sm"
+                title="Tiếp tục (→)"
+              >
+                <span>
+                  {currentIndex + 1 >= totalQuestions
+                    ? 'Hoàn thành bài học'
+                    : 'Tiếp tục'}
+                </span>
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+            )
+          )}
+        </div>
+
+        {/* RIGHT: Gift Box Trigger + Single Organized Tools Menu */}
+        <div className="flex items-center gap-2">
+          {settings.surpriseGift?.enabled !== false && onOpenGiftBox && (
+            <Button
+              type="button"
+              variant="pastelPink"
+              size="sm"
+              data-testid="open-surprise-gift-btn"
+              onClick={onOpenGiftBox}
+              title="Mở Hộp Quà Yêu Thương 3D"
+            >
+              <Gift className="w-3.5 h-3.5 text-rose-600" />
+              <span className="hidden sm:inline">Hộp quà</span>
             </Button>
           )}
 
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            onClick={onNext}
-            className="px-4 font-black"
-            title="Chuyển sang câu tiếp theo (Phím mũi tên phải →)"
+          <PopoverMenu
+            align="right"
+            position="top"
+            menuClassName="w-72 p-3 space-y-3"
+            trigger={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="catechist-tools-menu-btn"
+                title="Công cụ & Cài đặt nhanh"
+              >
+                <MoreHorizontal className="w-4 h-4" />
+                <span className="hidden sm:inline">Công cụ</span>
+              </Button>
+            }
           >
-            <span>
-              {currentIndex + 1 >= totalQuestions ? 'Hoàn thành' : 'Câu tiếp (→)'}
-            </span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </Button>
-        </div>
+            {(close) => (
+              <div className="space-y-3 text-xs">
+                {/* Quick Actions */}
+                <div className="space-y-1">
+                  {isClassic && isRevealed && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onHideAnswer();
+                        close();
+                      }}
+                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-slate-700 hover:bg-slate-100 text-left"
+                    >
+                      <EyeOff className="w-3.5 h-3.5 text-slate-500" />
+                      Ẩn lại đáp án vừa công bố
+                    </button>
+                  )}
 
-        {/* Right: Utilities */}
-        <div className="flex items-center gap-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setShowAudioMenu((v) => !v);
-              setShowShortcuts(false);
-            }}
-            title="Cài đặt âm thanh"
-            aria-label="Cài đặt âm thanh"
-          >
-            {settings.volume === 0 ? (
-              <VolumeX className="w-3.5 h-3.5 text-rose-500" />
-            ) : (
-              <Volume2 className="w-3.5 h-3.5 text-purple-600" />
+                  {isClassic && hasTimer && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onResetTimer();
+                        close();
+                      }}
+                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-slate-700 hover:bg-slate-100 text-left"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
+                      Đặt lại đồng hồ (R)
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onToggleFullscreen();
+                      close();
+                    }}
+                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-slate-700 hover:bg-slate-100 text-left"
+                  >
+                    {isFullscreen ? (
+                      <Minimize2 className="w-3.5 h-3.5 text-slate-500" />
+                    ) : (
+                      <Maximize2 className="w-3.5 h-3.5 text-slate-500" />
+                    )}
+                    {isFullscreen ? 'Thoát toàn màn hình (Esc)' : 'Toàn màn hình (F)'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowShortcuts((v) => !v);
+                      close();
+                    }}
+                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-slate-700 hover:bg-slate-100 text-left"
+                  >
+                    <Keyboard className="w-3.5 h-3.5 text-slate-500" />
+                    Xem phím tắt điều khiển
+                  </button>
+                </div>
+
+                {/* Audio & Effects */}
+                <div className="pt-2.5 border-t border-slate-100 space-y-2">
+                  <div className="flex items-center justify-between text-slate-700 font-semibold">
+                    <span className="inline-flex items-center gap-1.5">
+                      {settings.volume === 0 ? (
+                        <VolumeX className="w-3.5 h-3.5 text-rose-500" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5 text-blue-600" />
+                      )}
+                      Âm lượng
+                    </span>
+                    <span>{Math.round(settings.volume * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={settings.volume}
+                    onChange={(e) => {
+                      const v = parseFloat(e.target.value);
+                      audioManager.setVolume(v);
+                      onUpdateSettings({ volume: v });
+                    }}
+                    className="w-full accent-blue-600"
+                  />
+
+                  <label className="flex items-center justify-between cursor-pointer font-medium text-slate-700">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Music className="w-3.5 h-3.5 text-slate-500" />
+                      Nhạc nền nhẹ
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={settings.bgmEnabled}
+                      onChange={(e) => {
+                        const enabled = e.target.checked;
+                        onUpdateSettings({ bgmEnabled: enabled });
+                        if (enabled) audioManager.startBgm();
+                        else audioManager.stopBgm();
+                      }}
+                      className="rounded accent-blue-600 w-4 h-4"
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between cursor-pointer font-medium text-slate-700">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Heart className="w-3.5 h-3.5 text-rose-500" />
+                      Thiên Thần Nhỏ 3D
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={settings.angelMascot.enabled}
+                      onChange={(e) =>
+                        onUpdateSettings({
+                          angelMascot: {
+                            ...settings.angelMascot,
+                            enabled: e.target.checked,
+                          },
+                        })
+                      }
+                      className="rounded accent-blue-600 w-4 h-4"
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between cursor-pointer font-medium text-slate-700">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                      Giảm hiệu ứng 3D
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={settings.reduceMotion}
+                      onChange={(e) =>
+                        onUpdateSettings({ reduceMotion: e.target.checked })
+                      }
+                      className="rounded accent-blue-600 w-4 h-4"
+                    />
+                  </label>
+                </div>
+
+                {/* Quick Liturgical Season Switch */}
+                <div className="pt-2.5 border-t border-slate-100">
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Mùa Phụng Vụ
+                  </label>
+                  <select
+                    value={settings.liturgicalSeason}
+                    onChange={(e) =>
+                      onUpdateSettings({
+                        liturgicalSeason: e.target.value as LiturgicalSeasonId,
+                      })
+                    }
+                    className="w-full h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800"
+                  >
+                    {Object.values(LITURGICAL_SEASONS).map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Exit Action */}
+                <div className="pt-2 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      close();
+                      onExitGame();
+                    }}
+                    className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 px-3 py-2 font-semibold text-rose-700 transition-colors"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    Thoát trò chơi
+                  </button>
+                </div>
+              </div>
             )}
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setShowShortcuts((v) => !v);
-              setShowAudioMenu(false);
-            }}
-            title="Xem phím tắt điều khiển"
-            aria-label="Phím tắt"
-          >
-            <Keyboard className="w-3.5 h-3.5 text-sky-600" />
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onToggleFullscreen}
-            title="Toàn màn hình (Phím F)"
-          >
-            {isFullscreen ? (
-              <Minimize2 className="w-3.5 h-3.5" />
-            ) : (
-              <Maximize2 className="w-3.5 h-3.5" />
-            )}
-          </Button>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setCollapsed(true)}
-            title="Thu gọn thanh điều khiển"
-          >
-            <ChevronDown className="w-3.5 h-3.5" />
-          </Button>
-
-          <Button
-            type="button"
-            variant="pastelPink"
-            size="sm"
-            onClick={onExitGame}
-            title="Thoát trò chơi về trang chủ"
-          >
-            <LogOut className="w-3.5 h-3.5 text-rose-700" />
-            <span className="hidden sm:inline text-rose-800">Thoát</span>
-          </Button>
+          </PopoverMenu>
         </div>
       </div>
     </footer>

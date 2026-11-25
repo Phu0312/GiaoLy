@@ -21,16 +21,14 @@ import {
   Eye,
   CheckCircle2,
   AlertCircle,
-  Sparkles,
   Image as ImageIcon,
-  BookOpen,
   Play,
   FolderPlus,
-  LayoutList,
-  Columns,
-  Trash2,
-  Copy,
+  MoreHorizontal,
+  ChevronDown,
+  ChevronUp,
   X,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   AgeGroup,
@@ -47,6 +45,7 @@ import {
 } from '@/utils/validation';
 import { PRESET_COVERS, CUTE_ILLUSTRATIONS } from '@/assets/illustrations';
 import { Button } from '@/components/ui/button';
+import { PopoverMenu } from '@/components/ui/popover-menu';
 import {
   EditableQuestionItem,
   SortableQuestionItem,
@@ -90,6 +89,13 @@ function createEmptyQuestion(): EditableQuestionItem {
 
 const DRAFT_STORAGE_KEY = 'little_faith_editor_draft_v1';
 
+const OPTION_BADGES: Record<OptionKey, string> = {
+  A: 'bg-blue-600 text-white',
+  B: 'bg-rose-600 text-white',
+  C: 'bg-amber-500 text-white',
+  D: 'bg-violet-600 text-white',
+};
+
 export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
   initialQuiz,
   categories,
@@ -114,12 +120,11 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
     initialQuiz?.difficulty ?? 'Dễ'
   );
 
-  // Custom Category input
+  // Expandable sections (keep core editor ultra-clean)
+  const [showMetaDetails, setShowMetaDetails] = useState(false);
+  const [showAdvancedQuestion, setShowAdvancedQuestion] = useState(false);
   const [showCustomCategoryInput, setShowCustomCategoryInput] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
-
-  // Editor View Mode: 'split' (Single Question Card Editor) or 'continuous' (All Questions Inline on Web)
-  const [editorMode, setEditorMode] = useState<'split' | 'continuous'>('split');
 
   // Questions state
   const [questions, setQuestions] = useState<EditableQuestionItem[]>(() => {
@@ -169,7 +174,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
             updatedAt: new Date().toISOString(),
           })
         );
-        setSaveMessage('Đã tự động lưu trên trình duyệt');
+        setSaveMessage('Đã lưu nháp');
       } catch {
         // Ignore quota errors
       }
@@ -200,7 +205,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
 
   const selectedCoverLabel =
     PRESET_COVERS.find((p) => p.url === coverImage)?.label ||
-    'Ảnh tải lên từ máy';
+    'Ảnh tải lên';
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -263,13 +268,6 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
     setDeleteTargetIndex(null);
   };
 
-  const handleMoveQuestion = (index: number, direction: 'up' | 'down') => {
-    const target = direction === 'up' ? index - 1 : index + 1;
-    if (target < 0 || target >= questions.length) return;
-    setQuestions((items) => arrayMove(items, index, target));
-    setActiveIndex(target);
-  };
-
   const handleCreateCustomCategory = async () => {
     if (!newCategoryName.trim()) return;
     const added = await onAddCustomCategory(newCategoryName.trim());
@@ -326,7 +324,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
     try {
       await onSaveQuiz(initialQuiz?.id ?? null, check.metadata, questions);
       localStorage.removeItem(DRAFT_STORAGE_KEY);
-      setSaveMessage('Đã lưu bộ câu hỏi thành công!');
+      setSaveMessage('Đã lưu thành công');
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Không thể lưu bộ câu hỏi'
@@ -376,348 +374,324 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
   };
 
   const validCount = questions.filter((q) => validateQuestionInput(q).valid).length;
+  const hasAdvancedValues = Boolean(
+    activeQuestion?.imageUrl ||
+      activeQuestion?.bibleVerse ||
+      (activeQuestion?.difficulty && activeQuestion.difficulty !== 'Dễ') ||
+      (activeQuestion?.points && activeQuestion.points !== 10)
+  );
 
   return (
-    <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 py-4">
-      {/* Top Sticky Action Bar */}
-      <header className="sticky top-2 z-30 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#BDE7FF] bg-white/95 backdrop-blur-md px-4 py-2.5 shadow-cute mb-4">
-        <div className="flex items-center gap-2.5">
-          <Button type="button" variant="outline" size="sm" onClick={onBack}>
-            <ArrowLeft className="w-4 h-4" />
-            Quay lại
-          </Button>
-          <div>
-            <h1 className="text-base sm:text-lg font-black text-slate-800">
-              {initialQuiz
-                ? 'Chỉnh sửa bộ câu hỏi trên web'
-                : 'Tạo bộ câu hỏi giáo lý mới'}
-            </h1>
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-500">
-              <span>
-                Đã tạo:{' '}
-                <strong className="text-sky-700">
-                  {questions.length} câu hỏi
-                </strong>{' '}
-                ({validCount}/{questions.length} hợp lệ)
-              </span>
-              {saveMessage && (
-                <>
-                  <span>•</span>
-                  <span className="text-emerald-600 inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" />
-                    {saveMessage}
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
+    <div className="min-h-screen bg-[#F8F7F4] text-slate-900">
+      {/* Sticky Minimal Top Header */}
+      <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-slate-200">
+        <div className="mx-auto max-w-6xl h-full px-4 sm:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <Button type="button" variant="outline" size="sm" onClick={onBack}>
+              <ArrowLeft className="w-4 h-4" />
+              <span className="hidden sm:inline">Quay lại</span>
+            </Button>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Switch between Single-Card Editor and All-in-one Web List Editor */}
-          <div className="inline-flex rounded-xl border-2 border-slate-200 bg-slate-100 p-0.5">
-            <button
-              type="button"
-              onClick={() => setEditorMode('split')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-extrabold transition-all ${
-                editorMode === 'split'
-                  ? 'bg-white text-sky-800 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Columns className="w-3.5 h-3.5" />
-              Soạn từng câu
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditorMode('continuous')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-extrabold transition-all ${
-                editorMode === 'continuous'
-                  ? 'bg-white text-sky-800 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <LayoutList className="w-3.5 h-3.5" />
-              Soạn nhanh cả trang
-            </button>
-          </div>
-
-          <Button
-            type="button"
-            variant="pastelYellow"
-            size="sm"
-            onClick={() => setPreviewIndex(activeIndex)}
-          >
-            <Eye className="w-4 h-4" />
-            Xem trước câu {activeIndex + 1}
-          </Button>
-
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            disabled={isSaving}
-            onClick={handleSave}
-          >
-            <Save className="w-4 h-4" />
-            Lưu bộ câu hỏi
-          </Button>
-
-          <Button
-            type="button"
-            variant="emerald"
-            size="sm"
-            disabled={isSaving}
-            onClick={handleSaveAndPlayNow}
-          >
-            <Play className="w-4 h-4 fill-current" />
-            Lưu & Chơi ngay
-          </Button>
-        </div>
-      </header>
-
-      {/* Error Alert Banner */}
-      {errorMessage && (
-        <div
-          role="alert"
-          className="mb-4 flex items-center gap-2.5 rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-sm font-extrabold text-rose-800 shadow-sm"
-        >
-          <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
-
-      {/* Quiz Metadata Section with Live Cover Image Preview */}
-      <section className="rounded-3xl border-2 border-slate-200 bg-white p-4 sm:p-5 shadow-sm mb-4">
-        <h2 className="flex items-center gap-1.5 text-sm font-black text-slate-800 uppercase tracking-wide mb-3">
-          <Sparkles className="w-4 h-4 text-amber-500" />
-          1. Thông tin Bộ câu hỏi
-        </h2>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className="lg:col-span-7 space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label
-                  htmlFor="quiz-title-input"
-                  className="block text-xs font-extrabold text-slate-700 mb-1"
-                >
-                  Tên bộ câu hỏi <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  id="quiz-title-input"
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Ví dụ: Đố vui Chúa Giêsu yêu thương thiếu nhi"
-                  className="w-full rounded-xl border-2 border-slate-200 px-3.5 py-2 text-sm font-bold text-slate-800 focus:border-sky-400 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label
-                    htmlFor="quiz-category-select"
-                    className="block text-xs font-extrabold text-slate-700"
-                  >
-                    Chủ đề giáo lý <span className="text-rose-500">*</span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowCustomCategoryInput((v) => !v)}
-                    className="text-xs font-extrabold text-sky-600 hover:underline flex items-center gap-1"
-                  >
-                    <FolderPlus className="w-3 h-3" />
-                    + Tạo chủ đề mới
-                  </button>
-                </div>
-
-                {showCustomCategoryInput ? (
-                  <div className="flex gap-1.5">
-                    <input
-                      type="text"
-                      value={newCategoryName}
-                      onChange={(e) => setNewCategoryName(e.target.value)}
-                      placeholder="Nhập tên chủ đề tùy chỉnh..."
-                      className="flex-1 rounded-xl border-2 border-sky-300 px-3 py-1.5 text-sm font-bold focus:outline-none"
-                    />
-                    <Button
-                      type="button"
-                      variant="default"
-                      size="sm"
-                      onClick={handleCreateCustomCategory}
-                    >
-                      Thêm
-                    </Button>
-                  </div>
-                ) : (
-                  <select
-                    id="quiz-category-select"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full rounded-xl border-2 border-slate-200 bg-white px-3.5 py-2 text-sm font-bold text-slate-800 focus:border-sky-400 focus:outline-none"
-                  >
-                    {Array.from(
-                      new Set([...DEFAULT_CATEGORIES, ...categories, category])
-                    ).map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
+            <div className="min-w-0">
+              <h1 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+                {initialQuiz ? 'Chỉnh sửa bộ câu hỏi' : 'Tạo bộ câu hỏi mới'}
+              </h1>
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                <span>
+                  {validCount}/{questions.length} câu hợp lệ
+                </span>
+                {saveMessage && (
+                  <>
+                    <span>•</span>
+                    <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
+                      <CheckCircle2 className="w-3 h-3" />
+                      {saveMessage}
+                    </span>
+                  </>
                 )}
               </div>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="sm:col-span-1">
-                <label
-                  htmlFor="quiz-desc-input"
-                  className="block text-xs font-extrabold text-slate-700 mb-1"
-                >
-                  Mô tả ngắn
-                </label>
-                <input
-                  id="quiz-desc-input"
-                  type="text"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Giới thiệu ngắn gọn bài học..."
-                  className="w-full rounded-xl border-2 border-slate-200 px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-800 focus:border-sky-400 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                  Độ tuổi đề xuất
-                </label>
-                <select
-                  value={recommendedAge}
-                  onChange={(e) =>
-                    setRecommendedAge(e.target.value as AgeGroup)
-                  }
-                  className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-800 focus:border-sky-400 focus:outline-none"
-                >
-                  <option value="7–10 tuổi (Chung)">7–10 tuổi (Chung)</option>
-                  <option value="7–8 tuổi (Khai tâm)">7–8 tuổi (Khai tâm)</option>
-                  <option value="8–9 tuổi (Rước lễ)">8–9 tuổi (Rước lễ)</option>
-                  <option value="9–10 tuổi (Thêm sức)">9–10 tuổi (Thêm sức)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                  Độ khó chung
-                </label>
-                <select
-                  value={difficulty}
-                  onChange={(e) =>
-                    setDifficulty(e.target.value as DifficultyLevel)
-                  }
-                  className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-1.5 text-xs sm:text-sm font-bold text-slate-800 focus:border-sky-400 focus:outline-none"
-                >
-                  <option value="Dễ">Dễ</option>
-                  <option value="Trung bình">Trung bình</option>
-                  <option value="Khó">Khó</option>
-                </select>
-              </div>
-            </div>
           </div>
 
-          {/* Cover Image Selector + Live Selected Cover Preview */}
-          <div className="lg:col-span-5 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <label className="block text-xs font-extrabold text-slate-700">
-                Ảnh đại diện bộ câu hỏi
-              </label>
-              <label className="cursor-pointer text-xs font-extrabold text-sky-600 hover:underline flex items-center gap-1">
-                <ImageIcon className="w-3.5 h-3.5" />
-                Tải ảnh riêng
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleImageFileUpload(e, 'cover')}
-                  className="hidden"
-                />
-              </label>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3 items-stretch">
-              {/* Live Cover Image Preview Frame */}
-              <div className="relative sm:w-40 shrink-0 overflow-hidden rounded-2xl border-2 border-sky-300 bg-[#BDE7FF]/25 shadow-sm flex flex-col">
-                <div className="h-24 w-full overflow-hidden bg-white">
-                  <img
-                    src={coverImage || CUTE_ILLUSTRATIONS.jesusGoodShepherd}
-                    alt={`Demo ảnh đại diện: ${selectedCoverLabel}`}
-                    data-testid="cover-image-preview"
-                    className="h-full w-full object-cover transition-all duration-200"
-                  />
+          <div className="flex items-center gap-2 shrink-0">
+            <PopoverMenu
+              align="right"
+              trigger={
+                <Button type="button" variant="outline" size="icon" title="Thêm thao tác">
+                  <MoreHorizontal className="w-4 h-4" />
+                </Button>
+              }
+            >
+              {(close) => (
+                <div className="text-xs font-medium text-slate-700 space-y-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      close();
+                      setPreviewIndex(activeIndex);
+                    }}
+                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-slate-100 text-left"
+                  >
+                    <Eye className="w-3.5 h-3.5 text-slate-500" />
+                    Xem trước Câu {activeIndex + 1}
+                  </button>
                 </div>
-                <div className="bg-white/95 px-2 py-1 text-center border-t border-sky-100">
-                  <span className="block text-[10px] font-black text-sky-800 truncate">
-                    ✓ {selectedCoverLabel}
-                  </span>
-                </div>
-              </div>
+              )}
+            </PopoverMenu>
 
-              {/* 6 Preset Cover Buttons with Mini Thumbnails */}
-              <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                {PRESET_COVERS.map((preset) => {
-                  const isSelected = coverImage === preset.url;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => setCoverImage(preset.url)}
-                      className={`group flex flex-col items-center rounded-xl border-2 p-1 text-center transition-all ${
-                        isSelected
-                          ? 'border-sky-500 bg-[#BDE7FF]/45 text-sky-950 shadow-sm ring-2 ring-sky-200'
-                          : 'border-slate-200 bg-white hover:border-sky-300 text-slate-600'
-                      }`}
-                    >
-                      <img
-                        src={preset.url}
-                        alt={preset.label}
-                        className="h-9 w-full rounded-lg object-cover mb-1"
-                      />
-                      <span className="w-full text-[10px] font-extrabold truncate px-0.5">
-                        {preset.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="default"
+              disabled={isSaving}
+              onClick={handleSave}
+            >
+              <Save className="w-4 h-4" />
+              Lưu bộ câu hỏi
+            </Button>
+
+            <Button
+              type="button"
+              variant="emerald"
+              size="default"
+              disabled={isSaving}
+              onClick={handleSaveAndPlayNow}
+            >
+              <Play className="w-4 h-4 fill-current" />
+              Lưu & Chơi ngay
+            </Button>
           </div>
         </div>
-      </section>
+      </header>
 
-      {/* MODE 1: SPLIT VIEW (Left Question List + Right Active Question Form) */}
-      {editorMode === 'split' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          {/* Left Sidebar: Sortable Questions List */}
-          <aside className="lg:col-span-4 rounded-3xl border-2 border-slate-200 bg-white p-3.5 shadow-sm space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-black text-slate-800">
-                  Danh sách câu hỏi ({questions.length})
-                </h3>
-                <p className="text-[11px] text-slate-500 font-medium">
-                  Bấm chọn câu để sửa hoặc kéo thả ⋮⋮ để đổi thứ tự
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="default"
-                size="sm"
-                onClick={handleAddQuestion}
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-6 space-y-5">
+        {/* Error Alert Banner */}
+        {errorMessage && (
+          <div
+            role="alert"
+            className="flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800"
+          >
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
+
+        {/* Compact Quiz Info Bar + Expandable Cover / Details */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+            <div className="md:col-span-5">
+              <label
+                htmlFor="quiz-title-input"
+                className="block text-xs font-semibold text-slate-700 mb-1"
               >
-                <Plus className="w-4 h-4" />
-                Thêm câu
-              </Button>
+                Tên bộ câu hỏi <span className="text-rose-500">*</span>
+              </label>
+              <input
+                id="quiz-title-input"
+                type="text"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Ví dụ: Đố vui Giáo lý Khai Tâm"
+                className="w-full h-10 rounded-xl border border-slate-200 px-3.5 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+              />
             </div>
 
-            <div className="max-h-[420px] overflow-y-auto space-y-2 pr-1">
+            <div className="md:col-span-4">
+              <div className="flex items-center justify-between mb-1">
+                <label
+                  htmlFor="quiz-category-select"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Chủ đề <span className="text-rose-500">*</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowCustomCategoryInput((v) => !v)}
+                  className="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"
+                >
+                  <FolderPlus className="w-3 h-3" />
+                  Tạo chủ đề mới
+                </button>
+              </div>
+
+              {showCustomCategoryInput ? (
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                    placeholder="Tên chủ đề mới..."
+                    className="flex-1 h-10 rounded-xl border border-blue-300 px-3 text-sm font-medium focus:outline-none"
+                  />
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="sm"
+                    onClick={handleCreateCustomCategory}
+                  >
+                    Thêm
+                  </Button>
+                </div>
+              ) : (
+                <select
+                  id="quiz-category-select"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:border-blue-500 focus:outline-none"
+                >
+                  {Array.from(
+                    new Set([...DEFAULT_CATEGORIES, ...categories, category])
+                  ).map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+
+            <div className="md:col-span-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <img
+                  src={coverImage || CUTE_ILLUSTRATIONS.jesusGoodShepherd}
+                  alt={`Demo ảnh đại diện: ${selectedCoverLabel}`}
+                  data-testid="cover-image-preview"
+                  className="h-10 w-14 shrink-0 rounded-lg object-cover border border-slate-200"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowMetaDetails((v) => !v)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>Ảnh bìa & Chi tiết</span>
+                  {showMetaDetails ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {showMetaDetails && (
+            <div className="pt-4 border-t border-slate-100 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="quiz-desc-input"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    Mô tả ngắn
+                  </label>
+                  <input
+                    id="quiz-desc-input"
+                    type="text"
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Giới thiệu ngắn gọn nội dung bộ câu hỏi..."
+                    className="w-full h-9 rounded-lg border border-slate-200 px-3 text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Độ tuổi đề xuất
+                  </label>
+                  <select
+                    value={recommendedAge}
+                    onChange={(e) =>
+                      setRecommendedAge(e.target.value as AgeGroup)
+                    }
+                    className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800"
+                  >
+                    <option value="7–10 tuổi (Chung)">7–10 tuổi (Chung)</option>
+                    <option value="7–8 tuổi (Khai tâm)">7–8 tuổi (Khai tâm)</option>
+                    <option value="8–9 tuổi (Rước lễ)">8–9 tuổi (Rước lễ)</option>
+                    <option value="9–10 tuổi (Thêm sức)">9–10 tuổi (Thêm sức)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Độ khó chung
+                  </label>
+                  <select
+                    value={difficulty}
+                    onChange={(e) =>
+                      setDifficulty(e.target.value as DifficultyLevel)
+                    }
+                    className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800"
+                  >
+                    <option value="Dễ">Dễ</option>
+                    <option value="Trung bình">Trung bình</option>
+                    <option value="Khó">Khó</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="lg:col-span-6 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-700">
+                    Chọn ảnh đại diện ({selectedCoverLabel})
+                  </span>
+                  <label className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1">
+                    <ImageIcon className="w-3.5 h-3.5" />
+                    Tải ảnh riêng
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => handleImageFileUpload(e, 'cover')}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                  {PRESET_COVERS.map((preset) => {
+                    const isSelected = coverImage === preset.url;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => setCoverImage(preset.url)}
+                        className={`rounded-lg border p-1 text-center transition-colors ${
+                          isSelected
+                            ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600'
+                            : 'border-slate-200 bg-white hover:border-slate-300'
+                        }`}
+                      >
+                        <img
+                          src={preset.url}
+                          alt={preset.label}
+                          className="h-9 w-full rounded object-cover"
+                        />
+                        <span className="mt-1 block text-[10px] font-medium text-slate-700 truncate">
+                          {preset.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Clean 2-Column Workspace: Left Question List + Right Focused Question Form */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left Panel: Question List */}
+          <aside className="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Danh sách câu hỏi ({questions.length})
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Kéo thả để sắp xếp lại thứ tự
+                </p>
+              </div>
+            </div>
+
+            <div className="max-h-[460px] overflow-y-auto space-y-2 pr-1">
               <DndContext
                 sensors={sensors}
                 collisionDetection={closestCenter}
@@ -732,14 +706,10 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                       key={item.localId}
                       item={item}
                       index={idx}
-                      total={questions.length}
                       isActive={idx === activeIndex}
                       onSelect={() => setActiveIndex(idx)}
                       onDuplicate={() => handleDuplicateQuestion(idx)}
                       onDelete={() => setDeleteTargetIndex(idx)}
-                      onPreview={() => setPreviewIndex(idx)}
-                      onMoveUp={() => handleMoveQuestion(idx, 'up')}
-                      onMoveDown={() => handleMoveQuestion(idx, 'down')}
                     />
                   ))}
                 </SortableContext>
@@ -748,216 +718,84 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
 
             <Button
               type="button"
-              variant="pastelBlue"
+              variant="outline"
               className="w-full"
               onClick={handleAddQuestion}
             >
               <Plus className="w-4 h-4" />
-              Thêm câu hỏi mới (Câu {questions.length + 1})
+              Thêm câu hỏi mới
             </Button>
           </aside>
 
-          {/* Right Panel: Active Question Form */}
-          <main className="lg:col-span-8 rounded-3xl border-2 border-[#BDE7FF] bg-white p-4 sm:p-6 shadow-sm space-y-4">
+          {/* Right Panel: Focused Question Editor */}
+          <main className="lg:col-span-8 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-5">
             {activeQuestion && (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2.5">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500 text-base font-black text-white shadow-sm">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
                       {activeIndex + 1}
                     </span>
                     <div>
-                      <h3 className="text-base sm:text-lg font-black text-slate-800">
-                        Soạn Câu hỏi số {activeIndex + 1} trực tiếp trên web
-                      </h3>
-                      <p className="text-xs font-bold text-slate-500">
-                        Nhập câu hỏi, 4 đáp án A/B/C/D và bấm chọn 1 đáp án đúng
+                      <h2 className="text-base font-bold text-slate-900">
+                        Câu hỏi số {activeIndex + 1}
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Đáp án đúng hiện tại: {activeQuestion.correctAnswer}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={activeQuestion.difficulty}
-                      onChange={(e) =>
-                        updateActiveQuestion({
-                          difficulty: e.target.value as DifficultyLevel,
-                        })
-                      }
-                      aria-label="Độ khó câu hỏi"
-                      className="rounded-xl border-2 border-slate-200 px-2.5 py-1 text-xs font-extrabold text-slate-700"
-                    >
-                      <option value="Dễ">Độ khó: Dễ</option>
-                      <option value="Trung bình">Độ khó: Trung bình</option>
-                      <option value="Khó">Độ khó: Khó</option>
-                    </select>
-                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setPreviewIndex(activeIndex)}
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    Xem trước
+                  </Button>
                 </div>
 
-                {/* Question Text & Optional Illustration with Live Demo */}
-                <div className="space-y-3">
-                  <div>
-                    <label
-                      htmlFor="question-content-input"
-                      className="block text-xs font-extrabold text-slate-700 uppercase mb-1"
-                    >
-                      Nội dung câu hỏi <span className="text-rose-500">*</span>
-                    </label>
-                    <textarea
-                      id="question-content-input"
-                      rows={2}
-                      value={activeQuestion.content}
-                      onChange={(e) =>
-                        updateActiveQuestion({ content: e.target.value })
-                      }
-                      placeholder="Nhập câu hỏi giáo lý rõ ràng, ngắn gọn cho các em thiếu nhi..."
-                      className="w-full rounded-2xl border-2 border-slate-200 bg-slate-50/40 p-3 text-base font-extrabold text-slate-800 focus:border-sky-400 focus:bg-white focus:outline-none"
-                    />
-                    {activeValidation.errors.content && (
-                      <p className="mt-1 text-xs font-bold text-rose-600">
-                        {activeValidation.errors.content}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Optional Image Illustration with Live Demo Preview */}
-                  <div className="rounded-2xl border-2 border-dashed border-sky-200 bg-sky-50/30 p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
-                        <ImageIcon className="w-4 h-4 text-sky-500" />
-                        <span>Hình minh họa câu hỏi (Tùy chọn):</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <label className="cursor-pointer rounded-xl bg-sky-500 hover:bg-sky-600 px-3 py-1 text-xs font-extrabold text-white shadow-sm transition-colors flex items-center gap-1">
-                          <ImageIcon className="w-3.5 h-3.5" />
-                          + Tải ảnh từ máy
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) =>
-                              handleImageFileUpload(e, 'question')
-                            }
-                            className="hidden"
-                          />
-                        </label>
-                        {activeQuestion.imageUrl && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateActiveQuestion({ imageUrl: '' })
-                            }
-                            className="inline-flex items-center gap-1 rounded-xl bg-rose-100 hover:bg-rose-200 px-2.5 py-1 text-xs font-extrabold text-rose-700 transition-colors"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                            Bỏ chọn ảnh
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row gap-3 items-center">
-                      {/* Live Question Image Preview Box */}
-                      <div className="w-full sm:w-44 h-24 shrink-0 rounded-2xl border-2 border-sky-200 bg-white flex flex-col items-center justify-center overflow-hidden shadow-sm">
-                        {activeQuestion.imageUrl ? (
-                          <img
-                            src={activeQuestion.imageUrl}
-                            alt="Demo hình minh họa câu hỏi"
-                            data-testid="question-image-preview"
-                            className="h-full w-full object-contain p-1"
-                          />
-                        ) : (
-                          <div className="text-center px-2">
-                            <ImageIcon className="w-6 h-6 text-slate-300 mx-auto mb-1" />
-                            <span className="text-[11px] font-bold text-slate-400 block">
-                              Chưa chọn ảnh minh họa
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* 6 Preset Illustration Buttons with Thumbnails */}
-                      <div className="flex-1 w-full grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                        {PRESET_COVERS.map((preset) => {
-                          const isSelected =
-                            activeQuestion.imageUrl === preset.url;
-                          return (
-                            <button
-                              key={preset.id}
-                              type="button"
-                              onClick={() =>
-                                updateActiveQuestion({
-                                  imageUrl: isSelected ? '' : preset.url,
-                                })
-                              }
-                              className={`flex items-center gap-2 rounded-xl border-2 p-1.5 text-left transition-all ${
-                                isSelected
-                                  ? 'border-sky-500 bg-[#BDE7FF]/50 text-sky-950 font-black shadow-sm ring-2 ring-sky-200'
-                                  : 'border-slate-200 bg-white hover:border-sky-300 text-slate-700 font-bold'
-                              }`}
-                            >
-                              <img
-                                src={preset.url}
-                                alt={preset.label}
-                                className="h-8 w-11 shrink-0 rounded-lg object-cover border border-slate-100"
-                              />
-                              <span className="text-[11px] leading-tight line-clamp-2">
-                                {preset.label}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 4 Answer Options A, B, C, D */}
+                {/* Question Content */}
                 <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-extrabold text-slate-700 uppercase">
-                      4 Đáp án lựa chọn & Tích chọn 1 đáp án đúng{' '}
-                      <span className="text-rose-500">*</span>
-                    </label>
-                    <span className="text-xs font-extrabold text-emerald-700 bg-[#CFF5D2] px-2.5 py-0.5 rounded-full">
-                      Đáp án đúng: {activeQuestion.correctAnswer}
-                    </span>
-                  </div>
+                  <label
+                    htmlFor="question-content-input"
+                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                  >
+                    Nội dung câu hỏi <span className="text-rose-500">*</span>
+                  </label>
+                  <textarea
+                    id="question-content-input"
+                    rows={3}
+                    value={activeQuestion.content}
+                    onChange={(e) =>
+                      updateActiveQuestion({ content: e.target.value })
+                    }
+                    placeholder="Nhập câu hỏi giáo lý rõ ràng cho các em thiếu nhi..."
+                    className="w-full rounded-xl border border-slate-200 bg-white p-3.5 text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  />
+                  {activeValidation.errors.content && (
+                    <p className="mt-1 text-xs font-medium text-rose-600">
+                      {activeValidation.errors.content}
+                    </p>
+                  )}
+                </div>
+
+                {/* 4 Clean Answer Options */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-2">
+                    Bốn đáp án & Chọn 1 đáp án đúng{' '}
+                    <span className="text-rose-500">*</span>
+                  </label>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {(
                       [
-                        {
-                          key: 'A' as OptionKey,
-                          field: 'optionA' as const,
-                          label: 'Đáp án A',
-                          bg: 'bg-[#BDE7FF]/35',
-                          border: 'border-sky-300',
-                          badge: 'bg-sky-500 text-white',
-                        },
-                        {
-                          key: 'B' as OptionKey,
-                          field: 'optionB' as const,
-                          label: 'Đáp án B',
-                          bg: 'bg-[#FFD6E7]/35',
-                          border: 'border-pink-300',
-                          badge: 'bg-pink-500 text-white',
-                        },
-                        {
-                          key: 'C' as OptionKey,
-                          field: 'optionC' as const,
-                          label: 'Đáp án C',
-                          bg: 'bg-[#FFF1B8]/45',
-                          border: 'border-amber-300',
-                          badge: 'bg-amber-500 text-white',
-                        },
-                        {
-                          key: 'D' as OptionKey,
-                          field: 'optionD' as const,
-                          label: 'Đáp án D',
-                          bg: 'bg-[#E5D5FF]/35',
-                          border: 'border-purple-300',
-                          badge: 'bg-purple-500 text-white',
-                        },
+                        { key: 'A' as OptionKey, field: 'optionA' as const },
+                        { key: 'B' as OptionKey, field: 'optionB' as const },
+                        { key: 'C' as OptionKey, field: 'optionC' as const },
+                        { key: 'D' as OptionKey, field: 'optionD' as const },
                       ] as const
                     ).map((opt) => {
                       const isCorrect =
@@ -968,23 +806,18 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                       return (
                         <div
                           key={opt.key}
-                          className={`rounded-2xl border-2 p-3 transition-all ${
+                          className={`rounded-xl border p-3 transition-colors ${
                             isCorrect
-                              ? 'border-emerald-500 bg-[#CFF5D2]/40 ring-2 ring-emerald-300'
-                              : `${opt.bg} ${opt.border}`
+                              ? 'border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-500'
+                              : 'border-slate-200 bg-slate-50/50'
                           }`}
                         >
-                          <div className="flex items-center justify-between mb-1.5">
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                className={`flex h-6 w-6 items-center justify-center rounded-lg text-xs font-black ${opt.badge}`}
-                              >
-                                {opt.key}
-                              </span>
-                              <span className="text-xs font-extrabold text-slate-700">
-                                {opt.label}
-                              </span>
-                            </div>
+                          <div className="flex items-center justify-between mb-2">
+                            <span
+                              className={`inline-flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold ${OPTION_BADGES[opt.key]}`}
+                            >
+                              {opt.key}
+                            </span>
 
                             <button
                               type="button"
@@ -992,10 +825,10 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                                 updateActiveQuestion({ correctAnswer: opt.key })
                               }
                               aria-label={`Chọn ${opt.key} làm đáp án đúng`}
-                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold transition-colors ${
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors ${
                                 isCorrect
-                                  ? 'bg-emerald-600 text-white shadow-sm'
-                                  : 'bg-white/80 text-slate-600 hover:bg-emerald-100 hover:text-emerald-800 border border-slate-200'
+                                  ? 'bg-emerald-600 text-white'
+                                  : 'bg-white text-slate-600 border border-slate-200 hover:border-emerald-400 hover:text-emerald-700'
                               }`}
                             >
                               <CheckCircle2 className="w-3 h-3" />
@@ -1011,12 +844,12 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                                 [opt.field]: e.target.value,
                               })
                             }
-                            placeholder={`Nhập nội dung đáp án ${opt.key}...`}
+                            placeholder={`Nhập đáp án ${opt.key}...`}
                             aria-label={`Nội dung đáp án ${opt.key}`}
-                            className="w-full rounded-xl border-2 border-white/80 bg-white px-3 py-1.5 text-sm font-bold text-slate-800 focus:border-sky-400 focus:outline-none"
+                            className="w-full h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 focus:border-blue-500 focus:outline-none"
                           />
                           {errMsg && (
-                            <p className="mt-1 text-[11px] font-bold text-rose-600">
+                            <p className="mt-1 text-[11px] font-medium text-rose-600">
                               {errMsg}
                             </p>
                           )}
@@ -1026,223 +859,181 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                   </div>
                 </div>
 
-                {/* Optional Explanation & Bible Verse */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
-                  <div>
-                    <label className="flex items-center gap-1 text-xs font-extrabold text-slate-700 mb-1">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                      Lời giải thích giáo lý (Tùy chọn)
-                    </label>
-                    <input
-                      type="text"
-                      value={activeQuestion.explanation || ''}
-                      onChange={(e) =>
-                        updateActiveQuestion({ explanation: e.target.value })
-                      }
-                      placeholder="Giải thích thêm khi công bố đáp án..."
-                      className="w-full rounded-xl border-2 border-slate-200 px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-800 focus:border-sky-400 focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="flex items-center gap-1 text-xs font-extrabold text-slate-700 mb-1">
-                      <BookOpen className="w-3.5 h-3.5 text-purple-600" />
-                      Trích dẫn Kinh Thánh / Giáo lý (Tùy chọn)
-                    </label>
-                    <input
-                      type="text"
-                      value={activeQuestion.bibleVerse || ''}
-                      onChange={(e) =>
-                        updateActiveQuestion({ bibleVerse: e.target.value })
-                      }
-                      placeholder="Ví dụ: Tin Mừng theo Thánh Luca 2, 4-7"
-                      className="w-full rounded-xl border-2 border-slate-200 px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-800 focus:border-sky-400 focus:outline-none"
-                    />
-                  </div>
+                {/* Explanation (Optional) */}
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Lời giải thích khi công bố đáp án (tùy chọn)
+                  </label>
+                  <input
+                    type="text"
+                    value={activeQuestion.explanation || ''}
+                    onChange={(e) =>
+                      updateActiveQuestion({ explanation: e.target.value })
+                    }
+                    placeholder="Ví dụ: Chúa Giêsu sinh ra tại hang đá Bêlem..."
+                    className="w-full h-10 rounded-xl border border-slate-200 px-3.5 text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
+                  />
                 </div>
 
-                {/* Quick Footer inside Editor Card */}
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                  <span className="text-xs font-bold text-slate-500">
-                    Đang ở câu {activeIndex + 1} / {questions.length}
-                  </span>
-                  <Button
+                {/* Live Question Image Strip if an image is already set (even when collapsed) */}
+                {activeQuestion.imageUrl && !showAdvancedQuestion && !hasAdvancedValues && (
+                  <img
+                    src={activeQuestion.imageUrl}
+                    alt="Demo hình minh họa câu hỏi"
+                    data-testid="question-image-preview"
+                    className="h-16 rounded-lg border border-slate-200 object-contain"
+                  />
+                )}
+
+                {/* Collapsible Advanced Options (Image, Bible Verse, Difficulty, Points) */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50/60">
+                  <button
                     type="button"
-                    variant="pastelBlue"
-                    size="sm"
-                    onClick={handleAddQuestion}
+                    onClick={() => setShowAdvancedQuestion((v) => !v)}
+                    className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100/70 rounded-xl transition-colors"
                   >
-                    <Plus className="w-4 h-4" />
-                    Thêm tiếp câu số {questions.length + 1}
-                  </Button>
+                    <span>
+                      Tùy chọn nâng cao (Hình minh họa, Trích dẫn Kinh Thánh, Độ khó)
+                    </span>
+                    {showAdvancedQuestion || hasAdvancedValues ? (
+                      <ChevronUp className="w-4 h-4 text-slate-500" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 text-slate-500" />
+                    )}
+                  </button>
+
+                  {(showAdvancedQuestion || hasAdvancedValues) && (
+                    <div className="px-4 pb-4 pt-2 border-t border-slate-200/70 space-y-4">
+                      {/* Question Illustration with Live Preview */}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-semibold text-slate-700">
+                            Hình minh họa câu hỏi
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <label className="cursor-pointer rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1 text-xs font-semibold text-blue-600 inline-flex items-center gap-1">
+                              <ImageIcon className="w-3.5 h-3.5" />
+                              Tải ảnh
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) =>
+                                  handleImageFileUpload(e, 'question')
+                                }
+                                className="hidden"
+                              />
+                            </label>
+                            {activeQuestion.imageUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateActiveQuestion({ imageUrl: '' })
+                                }
+                                className="inline-flex items-center gap-1 rounded-lg bg-rose-50 hover:bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-700"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                                Xóa ảnh
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-3 items-center">
+                          <div className="w-full sm:w-36 h-20 shrink-0 rounded-lg border border-slate-200 bg-white flex items-center justify-center overflow-hidden">
+                            {activeQuestion.imageUrl ? (
+                              <img
+                                src={activeQuestion.imageUrl}
+                                alt="Demo hình minh họa câu hỏi"
+                                data-testid="question-image-preview"
+                                className="h-full w-full object-contain p-1"
+                              />
+                            ) : (
+                              <span className="text-[11px] text-slate-400">
+                                Chưa chọn ảnh
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex-1 w-full grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                            {PRESET_COVERS.map((preset) => {
+                              const isSelected =
+                                activeQuestion.imageUrl === preset.url;
+                              return (
+                                <button
+                                  key={preset.id}
+                                  type="button"
+                                  onClick={() =>
+                                    updateActiveQuestion({
+                                      imageUrl: isSelected ? '' : preset.url,
+                                    })
+                                  }
+                                  className={`rounded-lg border p-1 text-center transition-colors ${
+                                    isSelected
+                                      ? 'border-blue-600 bg-blue-50'
+                                      : 'border-slate-200 bg-white hover:border-slate-300'
+                                  }`}
+                                >
+                                  <img
+                                    src={preset.url}
+                                    alt={preset.label}
+                                    className="h-7 w-full rounded object-cover"
+                                  />
+                                  <span className="mt-0.5 block text-[10px] font-medium text-slate-600 truncate">
+                                    {preset.label}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="sm:col-span-2">
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Trích dẫn Kinh Thánh / Giáo lý
+                          </label>
+                          <input
+                            type="text"
+                            value={activeQuestion.bibleVerse || ''}
+                            onChange={(e) =>
+                              updateActiveQuestion({
+                                bibleVerse: e.target.value,
+                              })
+                            }
+                            placeholder="Ví dụ: Tin Mừng theo Thánh Luca 2, 4-7"
+                            className="w-full h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs sm:text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            Độ khó
+                          </label>
+                          <select
+                            value={activeQuestion.difficulty}
+                            onChange={(e) =>
+                              updateActiveQuestion({
+                                difficulty: e.target.value as DifficultyLevel,
+                              })
+                            }
+                            aria-label="Độ khó câu hỏi"
+                            className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800"
+                          >
+                            <option value="Dễ">Dễ</option>
+                            <option value="Trung bình">Trung bình</option>
+                            <option value="Khó">Khó</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </>
             )}
           </main>
         </div>
-      ) : (
-        /* MODE 2: CONTINUOUS ALL-ON-WEB LIST EDITOR */
-        <div className="space-y-4">
-          {questions.map((q, idx) => {
-            const qVal = validateQuestionInput(q);
-            return (
-              <div
-                key={q.localId}
-                className="rounded-3xl border-2 border-[#BDE7FF] bg-white p-4 sm:p-5 shadow-sm space-y-3"
-              >
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-500 text-sm font-black text-white">
-                      {idx + 1}
-                    </span>
-                    <span className="text-base font-black text-slate-800">
-                      Câu hỏi số {idx + 1}
-                    </span>
-                    {qVal.valid ? (
-                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-800">
-                        ✓ Đã đủ thông tin (Đáp án đúng: {q.correctAnswer})
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-extrabold text-rose-700">
-                        Chưa nhập đủ câu hỏi / 4 đáp án
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setPreviewIndex(idx)}
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      Xem trước
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="pastelYellow"
-                      size="sm"
-                      onClick={() => handleDuplicateQuestion(idx)}
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                      Nhân bản
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="pastelPink"
-                      size="sm"
-                      onClick={() => setDeleteTargetIndex(idx)}
-                    >
-                      <Trash2 className="w-3.5 h-3.5 text-rose-700" />
-                      Xóa
-                    </Button>
-                  </div>
-                </div>
-
-                <div>
-                  <input
-                    type="text"
-                    value={q.content}
-                    onChange={(e) =>
-                      updateQuestionAt(idx, { content: e.target.value })
-                    }
-                    placeholder={`Nhập nội dung câu hỏi số ${idx + 1}...`}
-                    className="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm sm:text-base font-extrabold text-slate-800 focus:border-sky-400 focus:bg-white focus:outline-none"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                  {(
-                    [
-                      { key: 'A' as OptionKey, field: 'optionA' as const },
-                      { key: 'B' as OptionKey, field: 'optionB' as const },
-                      { key: 'C' as OptionKey, field: 'optionC' as const },
-                      { key: 'D' as OptionKey, field: 'optionD' as const },
-                    ] as const
-                  ).map((opt) => {
-                    const isCorrect = q.correctAnswer === opt.key;
-                    return (
-                      <div
-                        key={opt.key}
-                        className={`rounded-xl border-2 p-2.5 ${
-                          isCorrect
-                            ? 'border-emerald-500 bg-[#CFF5D2]/40'
-                            : 'border-slate-200 bg-slate-50/40'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs font-black text-slate-700">
-                            Đáp án {opt.key}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateQuestionAt(idx, { correctAnswer: opt.key })
-                            }
-                            className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
-                              isCorrect
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-white border border-slate-200 text-slate-600 hover:bg-emerald-50'
-                            }`}
-                          >
-                            {isCorrect ? '✓ Đúng' : 'Chọn đúng'}
-                          </button>
-                        </div>
-                        <input
-                          type="text"
-                          value={q[opt.field]}
-                          onChange={(e) =>
-                            updateQuestionAt(idx, {
-                              [opt.field]: e.target.value,
-                            })
-                          }
-                          placeholder={`Nhập đáp án ${opt.key}...`}
-                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:text-sm font-bold text-slate-800 focus:border-sky-400 focus:outline-none"
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <input
-                    type="text"
-                    value={q.explanation || ''}
-                    onChange={(e) =>
-                      updateQuestionAt(idx, { explanation: e.target.value })
-                    }
-                    placeholder="Lời giải thích ngắn (tùy chọn)..."
-                    className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-sky-400 focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    value={q.bibleVerse || ''}
-                    onChange={(e) =>
-                      updateQuestionAt(idx, { bibleVerse: e.target.value })
-                    }
-                    placeholder="Trích dẫn Kinh Thánh / Giáo lý (tùy chọn)..."
-                    className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-sky-400 focus:outline-none"
-                  />
-                </div>
-              </div>
-            );
-          })}
-
-          <div className="flex justify-center pt-2">
-            <Button
-              type="button"
-              variant="default"
-              size="lg"
-              onClick={handleAddQuestion}
-              className="px-8"
-            >
-              <Plus className="w-5 h-5" />
-              Thêm câu hỏi số {questions.length + 1} trực tiếp trên trang
-            </Button>
-          </div>
-        </div>
-      )}
+      </div>
 
       {/* Question Preview Modal */}
       <QuestionPreviewModal
@@ -1256,7 +1047,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
       <DeleteConfirmModal
         open={deleteTargetIndex !== null}
         title={`Xóa câu hỏi số ${(deleteTargetIndex ?? 0) + 1}?`}
-        description="Bạn có chắc chắn muốn xóa câu hỏi này khỏi danh sách không? Hành động này không thể hoàn tác."
+        description="Câu hỏi này sẽ bị xóa khỏi danh sách và không thể hoàn tác."
         confirmLabel="Xóa câu hỏi"
         onConfirm={handleConfirmDeleteQuestion}
         onCancel={() => setDeleteTargetIndex(null)}

@@ -3,24 +3,32 @@ import {
   Quiz,
   QuizWithQuestions,
   SavedGameSession,
-  AppThemeId,
+  LiturgicalSeasonId,
 } from '@/types/quiz';
 import { useQuizStore } from '@/stores/quizStore';
 import {
   useGameStore,
   loadSavedSessionFromStorage,
 } from '@/stores/gameStore';
-import { FaithBackgroundDecorations } from '@/components/FaithDecorations';
+import { AppShell, PrimaryTab } from '@/components/layout/AppShell';
 import { UserGuideModal } from '@/components/UserGuideModal';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { QuizzesPage } from '@/features/quiz-management/QuizzesPage';
 import { QuizEditorPage } from '@/features/question-editor/QuizEditorPage';
+import { GamesHubPage } from '@/features/game-platform/GamesHubPage';
 import { GameSetupModal } from '@/features/game-settings/GameSetupModal';
 import { GamePresentationPage } from '@/features/game-player/GamePresentationPage';
 import { DeleteConfirmModal } from '@/features/quiz-management/DeleteConfirmModal';
-import { APP_THEMES } from '@/utils/themes';
+import { ImportExportModal } from '@/features/import-export/ImportExportModal';
+import { AiQuizWizardPage } from '@/features/ai-quiz-generator/AiQuizWizardPage';
+import {
+  exportQuizToExcel,
+  exportQuizToJson,
+} from '@/services/importExportService';
+import { CUTE_ILLUSTRATIONS } from '@/assets/illustrations';
 import { audioManager } from '@/services/audioManager';
 
-type ActiveScreen = 'dashboard' | 'editor' | 'presentation';
+type ActiveView = 'shell' | 'editor' | 'ai-wizard' | 'presentation';
 
 export const App: React.FC = () => {
   const {
@@ -49,11 +57,16 @@ export const App: React.FC = () => {
     clearSavedSession,
   } = useGameStore();
 
-  const [screen, setScreen] = useState<ActiveScreen>('dashboard');
+  const [view, setView] = useState<ActiveView>('shell');
+  const [activeTab, setActiveTab] = useState<PrimaryTab>('home');
+  const [hubPreselectedQuizId, setHubPreselectedQuizId] = useState<string | null>(
+    null
+  );
   const [editingQuiz, setEditingQuiz] = useState<QuizWithQuestions | null>(null);
   const [setupQuiz, setSetupQuiz] = useState<QuizWithQuestions | null>(null);
   const [quizToDelete, setQuizToDelete] = useState<Quiz | null>(null);
   const [showGuideModal, setShowGuideModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
   const [savedSession, setSavedSession] = useState<SavedGameSession | null>(
     () => loadSavedSessionFromStorage()
   );
@@ -72,14 +85,18 @@ export const App: React.FC = () => {
 
   const handleOpenCreateQuiz = () => {
     setEditingQuiz(null);
-    setScreen('editor');
+    setView('editor');
+  };
+
+  const handleOpenAiWizard = () => {
+    setView('ai-wizard');
   };
 
   const handleOpenEditQuiz = async (quiz: Quiz) => {
     const full = await getQuizWithQuestions(quiz.id);
     if (full) {
       setEditingQuiz(full);
-      setScreen('editor');
+      setView('editor');
     }
   };
 
@@ -89,10 +106,18 @@ export const App: React.FC = () => {
     if (full.questions.length === 0) {
       showToast('Bộ câu hỏi này chưa có câu hỏi nào. Hãy thêm câu hỏi trước khi chơi!');
       setEditingQuiz(full);
-      setScreen('editor');
+      setView('editor');
       return;
     }
     setSetupQuiz(full);
+  };
+
+  const handleChooseGameMode = (quiz?: Quiz) => {
+    if (quiz) {
+      setHubPreselectedQuizId(quiz.id);
+    }
+    setActiveTab('games');
+    setView('shell');
   };
 
   const handleDuplicateQuiz = async (quiz: Quiz) => {
@@ -112,12 +137,26 @@ export const App: React.FC = () => {
     showToast(`Đã xóa bộ câu hỏi "${deletedTitle}"`);
   };
 
+  const handleExportExcel = async (quiz: Quiz) => {
+    const full = await getQuizWithQuestions(quiz.id);
+    if (!full) return;
+    exportQuizToExcel(full);
+    showToast(`Đã xuất file Excel "${full.title}.xlsx"`);
+  };
+
+  const handleExportJson = async (quiz: Quiz) => {
+    const full = await getQuizWithQuestions(quiz.id);
+    if (!full) return;
+    exportQuizToJson(full);
+    showToast(`Đã xuất file JSON "${full.title}.json"`);
+  };
+
   const handleResumeSavedSession = async () => {
     if (!savedSession) return;
     audioManager.unlock();
     const full = await getQuizWithQuestions(savedSession.quizId);
     restoreSession(savedSession, full?.questions ?? []);
-    setScreen('presentation');
+    setView('presentation');
   };
 
   const handleDiscardSavedSession = () => {
@@ -125,21 +164,110 @@ export const App: React.FC = () => {
     setSavedSession(null);
   };
 
-  const activeThemeConfig =
-    APP_THEMES[settings.theme] || APP_THEMES['little-angel'];
+  const handleLiturgicalSeasonChange = (season: LiturgicalSeasonId) => {
+    updateSettings({ liturgicalSeason: season });
+  };
 
-  if (screen === 'presentation') {
+  if (view === 'presentation') {
+    return (
+      <GamePresentationPage
+        onExitToDashboard={() => {
+          setSavedSession(loadSavedSessionFromStorage());
+          setView('shell');
+        }}
+        onChooseOtherQuiz={() => {
+          setSavedSession(loadSavedSessionFromStorage());
+          setActiveTab('games');
+          setView('shell');
+        }}
+      />
+    );
+  }
+
+  if (view === 'ai-wizard') {
     return (
       <>
-        <FaithBackgroundDecorations compact />
-        <GamePresentationPage
-          onExitToDashboard={() => {
-            setSavedSession(loadSavedSessionFromStorage());
-            setScreen('dashboard');
+        {toastMessage && (
+          <div
+            role="status"
+            className="fixed bottom-5 right-5 z-50 rounded-xl border border-emerald-200 bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
+          >
+            {toastMessage}
+          </div>
+        )}
+
+        <AiQuizWizardPage
+          categories={categories}
+          onAddCustomCategory={addCustomCategory}
+          onBack={() => setView('shell')}
+          onSaveQuiz={async (metadata, questions) => {
+            const created = await createQuiz(metadata, questions);
+            setActiveTab('quizzes');
+            setView('shell');
+            showToast(
+              `Đã lưu bộ AI "${created.title}" (${created.questions.length} câu)!`
+            );
+            return created;
           }}
-          onChooseOtherQuiz={() => {
-            setSavedSession(loadSavedSessionFromStorage());
-            setScreen('dashboard');
+          onSaveAndPlay={async (metadata, questions) => {
+            const created = await createQuiz(metadata, questions);
+            setSetupQuiz(created);
+            setActiveTab('quizzes');
+            setView('shell');
+            showToast(
+              `Đã lưu bộ AI "${created.title}" — chọn chế độ chơi để bắt đầu!`
+            );
+          }}
+        />
+      </>
+    );
+  }
+
+  if (view === 'editor') {
+    return (
+      <>
+        {toastMessage && (
+          <div
+            role="status"
+            className="fixed bottom-5 right-5 z-50 rounded-xl border border-emerald-200 bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
+          >
+            {toastMessage}
+          </div>
+        )}
+
+        <QuizEditorPage
+          initialQuiz={editingQuiz}
+          categories={categories}
+          onAddCustomCategory={addCustomCategory}
+          onBack={() => setView('shell')}
+          onSaveQuiz={async (quizId, metadata, questions) => {
+            const saved = quizId
+              ? await saveQuizWithQuestions(quizId, metadata, questions)
+              : await createQuiz(metadata, questions);
+            setEditingQuiz(saved);
+            showToast(`Đã lưu "${saved.title}" (${saved.questions.length} câu)`);
+            return saved;
+          }}
+          onSaveAndPlay={async (quizId, metadata, questions) => {
+            const saved = quizId
+              ? await saveQuizWithQuestions(quizId, metadata, questions)
+              : await createQuiz(metadata, questions);
+            setEditingQuiz(saved);
+            setSetupQuiz(saved);
+          }}
+        />
+
+        <GameSetupModal
+          open={setupQuiz !== null}
+          quiz={setupQuiz}
+          settings={settings}
+          onUpdateSettings={updateSettings}
+          onClose={() => setSetupQuiz(null)}
+          onStartPresentation={(chosenSettings) => {
+            if (!setupQuiz) return;
+            startGame(setupQuiz, chosenSettings);
+            setSetupQuiz(null);
+            setView('presentation');
           }}
         />
       </>
@@ -147,79 +275,89 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div
-      className={`min-h-screen bg-gradient-to-br ${activeThemeConfig.bgGradient} ${
-        settings.reduceMotion ? 'reduce-motion' : ''
-      }`}
+    <AppShell
+      activeTab={activeTab}
+      onSelectTab={(tab) => setActiveTab(tab)}
+      liturgicalSeason={settings.liturgicalSeason}
+      onLiturgicalSeasonChange={handleLiturgicalSeasonChange}
+      onOpenGuide={() => setShowGuideModal(true)}
     >
-      <FaithBackgroundDecorations />
-
-      {/* Floating Notification Toast */}
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 rounded-2xl border-2 border-emerald-400 bg-emerald-600 px-5 py-3 text-sm font-black text-white shadow-xl"
+          className="fixed bottom-5 right-5 z-50 rounded-xl border border-emerald-200 bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
         >
-          ✨ {toastMessage}
+          {toastMessage}
         </div>
       )}
 
-      {screen === 'editor' ? (
-        <QuizEditorPage
-          initialQuiz={editingQuiz}
-          categories={categories}
-          onAddCustomCategory={addCustomCategory}
-          onBack={() => setScreen('dashboard')}
-          onSaveQuiz={async (quizId, metadata, questions) => {
-            let saved: QuizWithQuestions;
-            if (quizId) {
-              saved = await saveQuizWithQuestions(quizId, metadata, questions);
-            } else {
-              saved = await createQuiz(metadata, questions);
-            }
-            setEditingQuiz(saved);
-            showToast(`Đã lưu bộ câu hỏi "${saved.title}" (${saved.questions.length} câu)!`);
-            return saved;
-          }}
-          onSaveAndPlay={async (quizId, metadata, questions) => {
-            let saved: QuizWithQuestions;
-            if (quizId) {
-              saved = await saveQuizWithQuestions(quizId, metadata, questions);
-            } else {
-              saved = await createQuiz(metadata, questions);
-            }
-            setEditingQuiz(saved);
-            setSetupQuiz(saved);
-          }}
-        />
-      ) : (
+      {activeTab === 'home' && (
         <DashboardPage
           quizzes={quizzes}
-          categories={categories}
           isLoading={isLoading}
-          searchQuery={searchQuery}
-          selectedCategory={selectedCategory}
-          currentTheme={settings.theme}
           savedSession={savedSession}
-          onSearchChange={setSearchQuery}
-          onCategoryChange={setSelectedCategory}
-          onThemeChange={(theme: AppThemeId) => updateSettings({ theme })}
           onCreateNew={handleOpenCreateQuiz}
+          onOpenAiWizard={handleOpenAiWizard}
+          onOpenGamesHub={handleChooseGameMode}
+          onOpenAllQuizzes={() => setActiveTab('quizzes')}
           onPlayQuiz={handleOpenPlaySetup}
+          onChooseGameMode={handleChooseGameMode}
           onEditQuiz={handleOpenEditQuiz}
           onDuplicateQuiz={handleDuplicateQuiz}
           onDeleteQuiz={(q) => setQuizToDelete(q)}
-          onOpenGuide={() => setShowGuideModal(true)}
+          onExportExcel={handleExportExcel}
+          onExportJson={handleExportJson}
           onRestoreSamples={async () => {
             await restoreSamples();
-            showToast('Đã khôi phục 3 bộ câu hỏi giáo lý mẫu!');
+            showToast('Đã khôi phục 3 bộ câu hỏi mẫu.');
           }}
           onResumeSavedSession={handleResumeSavedSession}
           onDiscardSavedSession={handleDiscardSavedSession}
         />
       )}
 
-      {/* Pre-Game Settings Modal */}
+      {activeTab === 'quizzes' && (
+        <QuizzesPage
+          quizzes={quizzes}
+          categories={categories}
+          isLoading={isLoading}
+          searchQuery={searchQuery}
+          selectedCategory={selectedCategory}
+          onSearchChange={setSearchQuery}
+          onCategoryChange={setSelectedCategory}
+          onCreateNew={handleOpenCreateQuiz}
+          onOpenAiWizard={handleOpenAiWizard}
+          onOpenImportModal={() => setShowImportModal(true)}
+          onRestoreSamples={async () => {
+            await restoreSamples();
+            showToast('Đã khôi phục 3 bộ câu hỏi mẫu.');
+          }}
+          onPlayQuiz={handleOpenPlaySetup}
+          onChooseGameMode={handleChooseGameMode}
+          onEditQuiz={handleOpenEditQuiz}
+          onDuplicateQuiz={handleDuplicateQuiz}
+          onDeleteQuiz={(q) => setQuizToDelete(q)}
+          onExportExcel={handleExportExcel}
+          onExportJson={handleExportJson}
+        />
+      )}
+
+      {activeTab === 'games' && (
+        <GamesHubPage
+          quizzes={quizzes}
+          preselectedQuizId={hubPreselectedQuizId}
+          settings={settings}
+          onUpdateSettings={updateSettings}
+          onLoadQuizWithQuestions={getQuizWithQuestions}
+          onStartGame={(quiz, chosenSettings) => {
+            startGame(quiz, chosenSettings);
+            setView('presentation');
+          }}
+          onCreateNewQuiz={handleOpenCreateQuiz}
+        />
+      )}
+
+      {/* Quick Pre-Game Setup Modal (from QuizCard "Chơi ngay") */}
       <GameSetupModal
         open={setupQuiz !== null}
         quiz={setupQuiz}
@@ -230,7 +368,30 @@ export const App: React.FC = () => {
           if (!setupQuiz) return;
           startGame(setupQuiz, chosenSettings);
           setSetupQuiz(null);
-          setScreen('presentation');
+          setView('presentation');
+        }}
+      />
+
+      {/* Import Excel / JSON Modal (from Bộ câu hỏi page) */}
+      <ImportExportModal
+        open={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        mode="create-quiz"
+        onImportQuestions={async (questions, quizMeta) => {
+          const created = await createQuiz(
+            {
+              title: quizMeta?.title || 'Bộ câu hỏi nhập từ file',
+              description: quizMeta?.description || '',
+              category: quizMeta?.category || 'Kiến thức giáo lý tổng hợp',
+              coverImage: CUTE_ILLUSTRATIONS.jesusGoodShepherd,
+              recommendedAge: '7–10 tuổi (Chung)',
+              difficulty: 'Dễ',
+            },
+            questions
+          );
+          showToast(
+            `Đã nhập bộ "${created.title}" (${created.questions.length} câu)!`
+          );
         }}
       />
 
@@ -238,7 +399,7 @@ export const App: React.FC = () => {
       <DeleteConfirmModal
         open={quizToDelete !== null}
         title={`Xóa bộ câu hỏi "${quizToDelete?.title}"?`}
-        description="Tất cả các câu hỏi trong bộ này sẽ bị xóa khỏi trình duyệt. Hành động này không thể hoàn tác."
+        description="Tất cả các câu hỏi trong bộ này sẽ bị xóa khỏi trình duyệt và không thể hoàn tác."
         confirmLabel="Xóa bộ câu hỏi"
         onConfirm={handleConfirmDeleteQuiz}
         onCancel={() => setQuizToDelete(null)}
@@ -249,6 +410,6 @@ export const App: React.FC = () => {
         open={showGuideModal}
         onClose={() => setShowGuideModal(false)}
       />
-    </div>
+    </AppShell>
   );
 };

@@ -67,6 +67,7 @@ export function createPlayableQuestion(
     bibleVerse: question.bibleVerse,
     difficulty: question.difficulty,
     points: question.points ?? 10,
+    category: question.category,
   };
 }
 

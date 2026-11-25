@@ -16,6 +16,27 @@ export const ageGroupSchema = z.enum([
   '7–10 tuổi (Chung)',
 ]);
 
+export const quizAiMetaSchema = z
+  .object({
+    createdFromAi: z.boolean(),
+    sourceDocumentNames: z.array(z.string()).optional(),
+    modelUsed: z.string().optional(),
+    generatedAt: z.string(),
+  })
+  .optional();
+
+export const questionAiSourceSchema = z
+  .object({
+    sourcePage: z.number().int().min(0).optional(),
+    sourceExcerpt: z.string().max(600).optional(),
+    sourceBlockId: z.string().max(80).optional(),
+    reviewStatus: z.enum(['verified', 'needs_review', 'manual']).optional(),
+    aiGenerated: z.boolean().optional(),
+    manuallyEdited: z.boolean().optional(),
+    evidenceVerified: z.boolean().optional(),
+  })
+  .optional();
+
 export const quizMetadataSchema = z.object({
   title: z
     .string()
@@ -35,6 +56,7 @@ export const quizMetadataSchema = z.object({
   coverImage: z.string().optional().default(''),
   recommendedAge: ageGroupSchema.default('7–10 tuổi (Chung)'),
   difficulty: difficultySchema.default('Dễ'),
+  aiGeneratedMeta: quizAiMetaSchema,
 });
 
 export const questionSchema = z.object({
@@ -69,6 +91,8 @@ export const questionSchema = z.object({
   bibleVerse: z.string().trim().max(250, 'Trích dẫn không quá 250 ký tự').optional().default(''),
   difficulty: difficultySchema.default('Dễ'),
   points: z.coerce.number().int().min(1, 'Điểm tối thiểu là 1').max(100, 'Điểm tối đa là 100').default(10),
+  category: z.string().trim().max(120).optional(),
+  aiSource: questionAiSourceSchema,
 });
 
 export type QuizMetadataFormValues = z.infer<typeof quizMetadataSchema>;

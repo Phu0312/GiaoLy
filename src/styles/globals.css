@@ -4,37 +4,61 @@
 
 @layer base {
   :root {
-    --bg-primary: #FFFDF7;
-    --accent-sky: #BDE7FF;
-    --accent-pink: #FFD6E7;
-    --accent-yellow: #FFF1B8;
-    --accent-green: #CFF5D2;
-    --accent-purple: #E5D5FF;
+    --canvas: #F8F7F4;
+    --surface: #FFFFFF;
+    --border: #E2E8F0;
+    --primary: #2563EB;
+    --primary-hover: #1D4ED8;
+    --secondary: #F1F5F9;
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --success: #059669;
+    --warning: #D97706;
+    --danger: #DC2626;
   }
 
   body {
-    font-family: 'Nunito', 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-    background-color: var(--bg-primary);
-    color: #1E293B;
+    font-family: 'Be Vietnam Pro', 'Nunito', system-ui, -apple-system, sans-serif;
+    background-color: var(--canvas);
+    color: var(--text-primary);
     overflow-x: hidden;
   }
 }
 
-/* Custom cute scrollbar */
+@layer components {
+  .ui-heading {
+    @apply text-xl sm:text-2xl font-bold tracking-tight text-slate-900;
+  }
+  .ui-subheading {
+    @apply text-base sm:text-lg font-semibold tracking-tight text-slate-800;
+  }
+  .ui-body {
+    @apply text-sm font-normal text-slate-600 leading-relaxed;
+  }
+  .ui-caption {
+    @apply text-xs font-medium text-slate-500;
+  }
+  .game-question {
+    @apply font-bold text-slate-900 tracking-tight;
+  }
+  .game-answer {
+    @apply font-semibold text-slate-800 leading-snug;
+  }
+}
+
+/* Custom subtle scrollbar */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #FFFDF7;
-  border-radius: 9999px;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
   background: #CBD5E1;
   border-radius: 9999px;
-  border: 2px solid #FFFDF7;
 }
 
 ::-webkit-scrollbar-thumb:hover {

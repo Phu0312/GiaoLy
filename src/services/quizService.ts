@@ -56,6 +56,9 @@ export class QuizService {
       coverImage: metadata.coverImage || CUTE_ILLUSTRATIONS.jesusGoodShepherd,
       recommendedAge: metadata.recommendedAge || '7–10 tuổi (Chung)',
       difficulty: metadata.difficulty || 'Dễ',
+      ...(metadata.aiGeneratedMeta
+        ? { aiGeneratedMeta: metadata.aiGeneratedMeta }
+        : {}),
     };
 
     if (!parsedMeta.title) {
@@ -89,6 +92,8 @@ export class QuizService {
       bibleVerse: q.bibleVerse?.trim() || '',
       difficulty: q.difficulty || 'Dễ',
       points: Number(q.points) || 10,
+      ...(q.category?.trim() ? { category: q.category.trim() } : {}),
+      ...(q.aiSource ? { aiSource: q.aiSource } : {}),
       createdAt: now,
       updatedAt: now,
     }));
@@ -169,6 +174,12 @@ export class QuizService {
       difficulty: metadata.difficulty || 'Dễ',
       questionCount: questionsInput.length,
       isSample: existing?.isSample ?? false,
+      ...(metadata.aiGeneratedMeta || existing?.aiGeneratedMeta
+        ? {
+            aiGeneratedMeta:
+              metadata.aiGeneratedMeta ?? existing?.aiGeneratedMeta,
+          }
+        : {}),
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
     };
@@ -188,6 +199,8 @@ export class QuizService {
       bibleVerse: q.bibleVerse?.trim() || '',
       difficulty: q.difficulty || 'Dễ',
       points: Number(q.points) || 10,
+      ...(q.category?.trim() ? { category: q.category.trim() } : {}),
+      ...(q.aiSource ? { aiSource: q.aiSource } : {}),
       createdAt: now,
       updatedAt: now,
     }));
@@ -234,6 +247,8 @@ export class QuizService {
       bibleVerse: check.data.bibleVerse || '',
       difficulty: check.data.difficulty,
       points: check.data.points,
+      ...(check.data.category ? { category: check.data.category } : {}),
+      ...(check.data.aiSource ? { aiSource: check.data.aiSource } : {}),
       createdAt: now,
       updatedAt: now,
     };
@@ -279,6 +294,16 @@ export class QuizService {
       bibleVerse: check.data.bibleVerse || '',
       difficulty: check.data.difficulty,
       points: check.data.points,
+      ...(check.data.category !== undefined
+        ? { category: check.data.category }
+        : existing.category
+          ? { category: existing.category }
+          : {}),
+      ...(check.data.aiSource !== undefined
+        ? { aiSource: check.data.aiSource }
+        : existing.aiSource
+          ? { aiSource: existing.aiSource }
+          : {}),
       updatedAt: now,
     };
 
@@ -350,6 +375,8 @@ export class QuizService {
         bibleVerse: q.bibleVerse || '',
         difficulty: q.difficulty,
         points: q.points,
+        ...(q.category ? { category: q.category } : {}),
+        ...(q.aiSource ? { aiSource: q.aiSource } : {}),
       }))
     );
   }

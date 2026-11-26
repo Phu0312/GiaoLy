@@ -13,6 +13,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  Clapperboard,
 } from 'lucide-react';
 import { Lesson, BOOKS, createEmptyLesson } from '@/types/lesson';
 import { lessonService } from '@/services/lessonService';
@@ -190,6 +191,7 @@ function downloadLessonTemplateJson() {
 interface Props {
   onGenerateQuestions: (lessons: Lesson[]) => void;
   onOpenSlides?: (lessons: Lesson[]) => void;
+  onOpenVideo?: (lesson: Lesson) => void;
   createRequest?: number;
   onCreateHandled?: () => void;
 }
@@ -197,6 +199,7 @@ interface Props {
 export const LessonsPage: React.FC<Props> = ({
   onGenerateQuestions,
   onOpenSlides,
+  onOpenVideo,
   createRequest = 0,
   onCreateHandled,
 }) => {
@@ -1076,7 +1079,7 @@ export const LessonsPage: React.FC<Props> = ({
         <span className="text-xs sm:text-sm font-medium text-[#5B4636]">
           {selectedLessons.length > 0
             ? `Đã chọn ${selectedLessons.length} bài học`
-            : 'Tích chọn một hoặc nhiều bài học bên dưới để tạo câu hỏi hoặc PowerPoint'}
+            : 'Tích chọn bài học để tạo câu hỏi, PowerPoint hoặc video'}
         </span>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -1099,6 +1102,12 @@ export const LessonsPage: React.FC<Props> = ({
             >
               <Presentation className="h-3.5 w-3.5" />
               Tạo PowerPoint ({selectedLessons.length})
+            </Button>
+          )}
+          {onOpenVideo && (
+            <Button type="button" variant="outline" size="sm" disabled={selectedLessons.length !== 1} onClick={() => onOpenVideo(selectedLessons[0])}>
+              <Clapperboard className="h-3.5 w-3.5" />
+              Tạo video bài học
             </Button>
           )}
         </div>
@@ -1216,6 +1225,11 @@ export const LessonsPage: React.FC<Props> = ({
                               >
                                 <Presentation className="w-3.5 h-3.5 text-[#9A7438]" />
                                 Tạo PowerPoint
+                              </button>
+                            )}
+                            {onOpenVideo && (
+                              <button type="button" onClick={() => { closeMenu(); onOpenVideo(lesson); }} className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-[#F5E9D5] text-left">
+                                <Clapperboard className="w-3.5 h-3.5 text-[#5B4636]" /> Tạo video bài học
                               </button>
                             )}
                             <button

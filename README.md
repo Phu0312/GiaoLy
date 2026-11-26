@@ -78,3 +78,20 @@ npm run build
 # Chạy bộ kiểm thử Unit Tests & Integration Tests
 npm test
 ```
+
+## 🎬 Tạo video bài học
+
+1. Mở **Thư viện bài học**, chọn đúng **một bài** rồi nhấn **Tạo video bài học**. Có thể mở từ menu thao tác của từng bài.
+2. Chọn 3–8 cảnh, phong cách và giọng đọc; nhấn **AI viết kịch bản**. Ứng dụng dùng nội dung bài học, không đưa ghi chú riêng của giáo lý viên vào yêu cầu AI.
+3. Đọc, sửa lời kể và phụ đề từng cảnh. Nhấn **AI vẽ tất cả cảnh**, hoặc tải ảnh riêng cho từng cảnh. Kiểm tra câu nguồn rồi nhấn **Đã kiểm tra và duyệt cảnh này**.
+4. Để thêm lời đọc vào video, nhấn **Tạo lời đọc tất cả** (cần cấu hình Azure Speech), hoặc tải tệp âm thanh riêng cho từng cảnh. Nút **Nghe thử cảnh** dùng giọng của trình duyệt khi cảnh chưa có tệp âm thanh; giọng thử này không nằm trong video xuất.
+5. Duyệt đủ cảnh và nhấn **Xuất video bài học**. Giữ tab mở trong lúc ứng dụng ghi video theo thời gian thực. Tệp tải về là WebM hoặc MP4 tùy trình duyệt; Chrome/Edge thường xuất WebM. Video 1280×720 có cảnh chuyển động nhẹ và phụ đề.
+
+Bản nháp kịch bản, ảnh và âm thanh được tự lưu trong trình duyệt. Để dùng giọng AI tiếng Việt, thêm các biến sau vào `.env` khi chạy cục bộ hoặc vào môi trường Vercel rồi khởi động lại máy chủ:
+
+```env
+AZURE_SPEECH_KEY=...
+AZURE_SPEECH_REGION=southeastasia
+```
+
+`AZURE_SPEECH_REGION` phải trùng vùng của tài nguyên Azure Speech. Khóa được dùng ở máy chủ, không đưa vào mã trình duyệt. Nếu chưa cấu hình Azure Speech, vẫn có thể tạo video có hình và phụ đề, hoặc tải âm thanh riêng cho từng cảnh.

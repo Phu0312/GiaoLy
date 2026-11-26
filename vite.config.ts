@@ -39,6 +39,8 @@ function localAiApiMiddleware(): Plugin {
           '/api/ai/regenerate': '/api/ai/regenerate.ts',
           '/api/ai/slides': '/api/ai/slides.ts',
           '/api/ai/illustration': '/api/ai/illustration.ts',
+          '/api/ai/video-script': '/api/ai/video-script.ts',
+          '/api/ai/narration': '/api/ai/narration.ts',
         };
 
         const targetModule = routeMap[pathname];

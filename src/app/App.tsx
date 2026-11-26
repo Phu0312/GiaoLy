@@ -25,6 +25,7 @@ const GamesHubPage = lazy(() => import('@/features/game-platform/GamesHubPage').
 const LessonsPage = lazy(() => import('@/features/lessons/LessonsPage').then((m) => ({ default: m.LessonsPage })));
 const BackupPage = lazy(() => import('@/features/backup/BackupPage').then((m) => ({ default: m.BackupPage })));
 const SlidesPage = lazy(() => import('@/features/slides/SlidesPage').then((m) => ({ default: m.SlidesPage })));
+const VideoLessonPage = lazy(() => import('@/features/video/VideoLessonPage').then((m) => ({ default: m.VideoLessonPage })));
 const GamePresentationPage = lazy(() => import('@/features/game-player/GamePresentationPage').then((m) => ({ default: m.GamePresentationPage })));
 const ImportExportModal = lazy(() => import('@/features/import-export/ImportExportModal').then((m) => ({ default: m.ImportExportModal })));
 const LessonAiQuizPage = lazy(() => import('@/features/lessons/LessonAiQuizPage').then((m) => ({ default: m.LessonAiQuizPage })));
@@ -77,7 +78,7 @@ class ViewErrorBoundary extends React.Component<
   }
 }
 
-type ActiveView = 'shell' | 'editor' | 'lesson-ai' | 'presentation' | 'backup' | 'slides';
+type ActiveView = 'shell' | 'editor' | 'lesson-ai' | 'presentation' | 'backup' | 'slides' | 'video';
 
 export const App: React.FC = () => {
   const {
@@ -114,6 +115,7 @@ export const App: React.FC = () => {
   );
   const [editingQuiz, setEditingQuiz] = useState<QuizWithQuestions | null>(null);
   const [sourceLessons, setSourceLessons] = useState<Lesson[]>([]);
+  const [videoLesson, setVideoLesson] = useState<Lesson | null>(null);
   const [createLessonRequest, setCreateLessonRequest] = useState(0);
   const [setupQuiz, setSetupQuiz] = useState<QuizWithQuestions | null>(null);
   const [quizToDelete, setQuizToDelete] = useState<Quiz | null>(null);
@@ -241,6 +243,7 @@ export const App: React.FC = () => {
 
   if (view === 'backup') return <ViewErrorBoundary onReset={() => setView('shell')}><Suspense fallback={<LoadingView />}><BackupPage onBack={() => setView('shell')} onImported={() => { void refreshQuizzes(); setSavedSession(loadSavedSessionFromStorage()); setView('shell'); }} /></Suspense></ViewErrorBoundary>;
   if (view === 'slides') return <ViewErrorBoundary onReset={() => { setActiveTab('lessons'); setView('shell'); }}><Suspense fallback={<LoadingView />}><SlidesPage initialLessons={sourceLessons} onBack={() => { setActiveTab('lessons'); setView('shell'); }} /></Suspense></ViewErrorBoundary>;
+  if (view === 'video' && videoLesson) return <ViewErrorBoundary onReset={() => { setActiveTab('lessons'); setView('shell'); }}><Suspense fallback={<LoadingView />}><VideoLessonPage lesson={videoLesson} onBack={() => { setActiveTab('lessons'); setView('shell'); }} /></Suspense></ViewErrorBoundary>;
 
   if (view === 'lesson-ai') {
     return <ViewErrorBoundary onReset={() => { setActiveTab('lessons'); setView('shell'); }}><Suspense fallback={<LoadingView />}><LessonAiQuizPage lessons={sourceLessons} onBack={() => { setActiveTab('lessons'); setView('shell'); }}
@@ -349,7 +352,7 @@ export const App: React.FC = () => {
         />
       )}
 
-      {activeTab === 'lessons' && <Suspense fallback={<LoadingView />}><LessonsPage createRequest={createLessonRequest} onCreateHandled={() => setCreateLessonRequest(0)} onGenerateQuestions={(lessons) => { setSourceLessons(lessons); setView('lesson-ai'); }} onOpenSlides={(lessons) => { setSourceLessons(lessons); setView('slides'); }} /></Suspense>}
+      {activeTab === 'lessons' && <Suspense fallback={<LoadingView />}><LessonsPage createRequest={createLessonRequest} onCreateHandled={() => setCreateLessonRequest(0)} onGenerateQuestions={(lessons) => { setSourceLessons(lessons); setView('lesson-ai'); }} onOpenSlides={(lessons) => { setSourceLessons(lessons); setView('slides'); }} onOpenVideo={(lesson) => { setVideoLesson(lesson); setView('video'); }} /></Suspense>}
 
       {activeTab === 'quizzes' && (
         <Suspense fallback={<LoadingView />}><QuizzesPage

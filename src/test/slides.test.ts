@@ -21,6 +21,7 @@ import {
 } from '@/features/slides/slideTemplates';
 import { buildPptxBlob } from '@/services/pptxService';
 import { slideSource } from '@/features/slides/SlidesPage';
+import { reviewSlide } from '@/features/slides/slideReview';
 
 function mockResponse() {
   let status = 200;
@@ -283,6 +284,47 @@ describe('AI PowerPoint (8 mẫu & 6 bố cục)', () => {
     expect(slides).toHaveLength(12);
     expect(slides.every((slide) => slide.sourceLessonId === lesson.id)).toBe(true);
     expect(slides[11].sourceExcerpt).toBe(sourceText);
+    expect((slides[11] as typeof slides[number] & { generatedFromSource?: boolean }).generatedFromSource).toBe(true);
+  });
+
+  it('tạo lại đúng một slide theo nhóm tuổi và giữ câu nguồn', async () => {
+    let prompt = '';
+    const handler = createSlidesHandler({
+      accessCodeOverride: 'secret',
+      rateLimiter: new RateLimiter({ perMinute: 100, perHour: 100, perDay: 100 }),
+      callGroq: async (options) => {
+        prompt = options.messages.map((message) => message.content).join(' ');
+        return {
+          parsedJson: { sufficientContent: true, reason: '', outline: [], slides: [{
+            title: 'Cầu nguyện mỗi ngày', body: 'Chúng ta đáp lại bằng lời cầu nguyện.',
+            layout: 'key-points', sourceLessonId: lesson.id,
+            sourceExcerpt: 'đáp lại bằng lời cầu nguyện',
+          }] },
+          tokenUsage: { promptTokens: 1, completionTokens: 1, totalTokens: 2, model: 'test' },
+        };
+      },
+    });
+    const response = mockResponse();
+    await handler({ ...request('content'), body: {
+      action: 'repair', lessons: [lesson], slideCount: 3, style: 'bright', outline,
+      targetIndex: 1, audienceAge: '11-13', durationMinutes: 45, teachingFocus: 'scripture',
+    } }, response.res);
+    expect(response.get().status).toBe(200);
+    expect((response.get().body.slides as unknown[])).toHaveLength(1);
+    expect(prompt).toContain('11-13');
+    expect(prompt).toContain('45 phút');
+  });
+
+  it('cảnh báo nội dung lặp, câu nguồn sai và chữ dài', () => {
+    const first = { id: 'a', title: 'Giới thiệu', body: sourceText, sourceLessonId: lesson.id, sourceExcerpt: sourceText };
+    const second = { ...first, id: 'b', title: 'Phần dài '.repeat(10), body: sourceText + ' '.repeat(1) + 'cầu nguyện '.repeat(20), sourceExcerpt: 'không có trong nguồn', generatedFromSource: true };
+    const deck: SlideDeck = {
+      id: 'review', title: 'Bài học', lessonIds: [lesson.id], sourceVersions: {},
+      style: 'bright', slideCount: 2, outline: [], outlineApproved: true,
+      slides: [first, second], createdAt: '', updatedAt: '',
+    };
+    const issues = reviewSlide(second, 1, deck, { [lesson.id]: sourceText }, SLIDE_TEMPLATES['little-angel']);
+    expect(issues.map((issue) => issue.code)).toEqual(expect.arrayContaining(['source', 'fallback', 'length', 'title']));
   });
 
   it('xuất PPTX hợp lệ cho cả 8 mẫu thiết kế và đủ 6 loại bố cục slide ở tỷ lệ 16:9, văn bản tiếng Việt sửa được', async () => {
@@ -304,6 +346,9 @@ describe('AI PowerPoint (8 mẫu & 6 bố cục)', () => {
       sourceLessonId: catechism.id,
       sourceExcerpt: sourceText,
       imageDataUrl: '',
+      speakerNotes: idx === 0 ? 'Lời dẫn riêng cho giáo lý viên' : '',
+      activityKind: idx === 4 ? 'discussion' as const : undefined,
+      activityAnswer: idx === 4 ? 'Gợi ý chỉ dành cho giáo lý viên' : '',
     }));
 
     const templateIds: SlideTemplateId[] = SLIDE_TEMPLATE_LIST.map((template) => template.id);
@@ -354,6 +399,14 @@ describe('AI PowerPoint (8 mẫu & 6 bố cục)', () => {
         'T. Điều răn thứ hai dạy chúng ta tôn kính Danh Thiên Chúa.'
       );
       expect(slide6Xml).toContain('QUYẾT TÂM SỐNG ĐẠO MỖI NGÀY');
+      const notesXml = await zip.file('ppt/notesSlides/notesSlide1.xml')!.async('string');
+      expect(notesXml).toContain('Nguồn đối chiếu');
+      expect(notesXml).toContain('Lời dẫn riêng cho giáo lý viên');
+      const activityXml = await zip.file('ppt/slides/slide5.xml')!.async('string');
+      const activityNotes = await zip.file('ppt/notesSlides/notesSlide5.xml')!.async('string');
+      expect(activityXml).toContain('THẢO LUẬN');
+      expect(activityXml).not.toContain('Gợi ý chỉ dành cho giáo lý viên');
+      expect(activityNotes).toContain('Gợi ý chỉ dành cho giáo lý viên');
     }
   });
 

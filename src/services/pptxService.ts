@@ -257,8 +257,10 @@ async function renderSlideByLayout(
   total: number
 ): Promise<void> {
   const layout = inferSlideLayout(content, index, total);
-  const badgeLabel = SLIDE_LAYOUT_LABELS[layout].label;
-  const pngData = content.imageDataUrl
+  const badgeLabel = content.activityKind
+    ? { warmup: 'Khởi động', discussion: 'Thảo luận', review: 'Ôn tập' }[content.activityKind]
+    : SLIDE_LAYOUT_LABELS[layout].label;
+  const pngData = content.imageDataUrl && !content.imageDisabled
     ? await imageAsPng(content.imageDataUrl)
     : null;
 
@@ -685,6 +687,20 @@ async function renderSlideByLayout(
   }
 }
 
+function teacherCue(content: LessonSlide, index: number, total: number): string {
+  if (content.activityKind) return 'Mời các em suy nghĩ, trao đổi theo cặp rồi chia sẻ trước lớp.';
+  const layout = inferSlideLayout(content, index, total);
+  const cues: Record<ReturnType<typeof inferSlideLayout>, string> = {
+    title: 'Giới thiệu chủ đề và hỏi các em đã biết gì về bài học.',
+    scripture: 'Đọc đoạn Lời Chúa chậm, mời các em nhắc lại ý chính.',
+    'key-points': 'Giải thích từng ý ngắn và mời các em nêu một ví dụ.',
+    qa: 'Đọc câu hỏi trước, để các em trả lời rồi cùng đối chiếu phần Thưa.',
+    illustration: 'Mời các em quan sát hình và liên hệ với nội dung bài học.',
+    summary: 'Mời các em nói một điều ghi nhớ và một việc sẽ thực hành.',
+  };
+  return cues[layout];
+}
+
 export async function buildPptxBlob(deck: SlideDeck): Promise<Blob> {
   if (!deck.slides.length) {
     throw new Error('Cần tạo đủ slide trước khi xuất PowerPoint.');
@@ -729,6 +745,14 @@ export async function buildPptxBlob(deck: SlideDeck): Promise<Blob> {
       index,
       deck.slides.length
     );
+    const notes = [
+      `Gợi ý triển khai: ${teacherCue(content, index, deck.slides.length)}`,
+      content.speakerNotes?.trim(),
+      content.activityAnswer?.trim() && `Gợi ý trả lời: ${content.activityAnswer.trim()}`,
+      `Nguồn đối chiếu: ${content.sourceExcerpt}`,
+      deck.durationMinutes && `Thời lượng gợi ý: khoảng ${Math.max(1, Math.round(deck.durationMinutes / deck.slides.length))} phút.`,
+    ].filter(Boolean).join('\n\n');
+    slide.addNotes(notes);
   }
 
   const result = await pptx.write({ outputType: 'blob', compression: true });

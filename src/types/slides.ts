@@ -26,6 +26,11 @@ export interface LessonSlide {
   sourceLessonId: string;
   sourceExcerpt: string;
   imageDataUrl?: string;
+  imageDisabled?: boolean;
+  speakerNotes?: string;
+  activityKind?: 'warmup' | 'discussion' | 'review';
+  activityAnswer?: string;
+  generatedFromSource?: boolean;
 }
 
 export interface SlideDeck {
@@ -36,6 +41,10 @@ export interface SlideDeck {
   style: LegacySlideStyle;
   template?: SlideTemplateId;
   slideCount: number;
+  audienceAge?: '7-10' | '11-13' | '14-17';
+  durationMinutes?: number;
+  teachingFocus?: 'balanced' | 'scripture' | 'catechism' | 'practice';
+  imageStyle?: 'auto' | 'bright' | 'calm' | 'simple' | 'none';
   outline: Array<{ title: string; sourceLessonId: string; purpose: string }>;
   outlineApproved: boolean;
   slides: LessonSlide[];

@@ -46,18 +46,27 @@ const slideSchema = z.object({
   layout: z.enum(LAYOUT_IDS).optional(),
   sourceLessonId: z.string().min(1).max(80),
   sourceExcerpt: z.string().min(5).max(300),
+  generatedFromSource: z.boolean().optional(),
 });
 const requestSchema = z
   .object({
-    action: z.enum(['outline', 'content']),
+    action: z.enum(['outline', 'content', 'repair']),
     lessons: z.array(lessonSchema).min(1).max(12),
-    slideCount: z.number().int().min(3).max(15),
+    slideCount: z.number().int().min(1).max(15),
     style: z.enum(['bright', 'calm', 'simple']),
     template: z
       .enum(['little-angel', 'bible-storybook', 'advent', 'easter', 'good-shepherd', 'creation', 'stained-glass', 'modern-classroom'])
       .optional(),
     outline: z.array(outlineItemSchema).max(15).optional(),
+    targetIndex: z.number().int().min(0).max(14).optional(),
+    audienceAge: z.enum(['7-10', '11-13', '14-17']).optional(),
+    durationMinutes: z.number().int().min(10).max(120).optional(),
+    teachingFocus: z.enum(['balanced', 'scripture', 'catechism', 'practice']).optional(),
   })
+  .refine(
+    (value) => value.action === 'repair' || value.slideCount >= 3,
+    'Cần ít nhất 3 slide cho bài trình chiếu mới.'
+  )
   .refine(
     (value) =>
       value.lessons.reduce((sum, lesson) => sum + lesson.text.length, 0) <=
@@ -66,8 +75,12 @@ const requestSchema = z
   )
   .refine(
     (value) =>
-      value.action !== 'content' || value.outline?.length === value.slideCount,
+      value.action === 'outline' || value.outline?.length === value.slideCount,
     'Cần duyệt đủ dàn ý trước khi tạo slide.'
+  )
+  .refine(
+    (value) => value.action !== 'repair' || (value.targetIndex !== undefined && value.targetIndex < value.slideCount),
+    'Cần chọn slide hợp lệ để tạo lại.'
   );
 
 const responseSchema = z.object({
@@ -353,7 +366,7 @@ export function createSlidesHandler(deps: Deps = {}) {
         });
         return;
       }
-      const { action, lessons, slideCount, style, template, outline } =
+      const { action, lessons, slideCount, style, template, outline, targetIndex, audienceAge, durationMinutes, teachingFocus } =
         parsed.data;
       const lessonIds = new Set(lessons.map((lesson) => lesson.id));
       if (outline?.some((item) => !lessonIds.has(item.sourceLessonId))) {
@@ -367,10 +380,17 @@ export function createSlidesHandler(deps: Deps = {}) {
       const source = lessons
         .map((lesson) => `ID ${lesson.id}\n${lesson.title}\n${lesson.text}`)
         .join('\n\n');
+      const focusName = {
+        balanced: 'cân bằng Lời Chúa, giáo lý và thực hành',
+        scripture: 'đọc hiểu và suy niệm Lời Chúa',
+        catechism: 'hỏi đáp và ghi nhớ giáo lý',
+        practice: 'tình huống thực tế và thực hành sống đạo',
+      }[teachingFocus ?? 'balanced'];
+      const teachingBrief = `Độ tuổi ${audienceAge ?? '7-10'}; thời lượng ${durationMinutes ?? 30} phút; trọng tâm ${focusName}. Dùng câu ngắn, ví dụ và hoạt động phù hợp nhóm tuổi.`;
       const task =
         action === 'outline'
-          ? `Tạo đúng ${slideCount} mục dàn ý cho trẻ 7–10 tuổi (nên mở đầu bằng trang giới thiệu bài học, đi qua Lời Chúa / Ý chính / Hỏi đáp và kết thúc bằng Thực hành). Mỗi mục có title, purpose, sourceLessonId. Để slides là [].`
-          : `Tạo đúng ${slideCount} slide theo dàn ý đã duyệt: ${JSON.stringify(outline)}. Mỗi slide tối đa 240 ký tự body (ngắn gọn, chữ to, dễ đọc cho trẻ em). Chọn layout phù hợp nhất cho từng slide trong 6 loại: "title" (trang mở đầu), "scripture" (Lời Chúa), "key-points" (ý chính), "qa" (hỏi đáp giáo lý: ghi rõ "H. ...\\nT. ..."), "illustration" (minh họa kèm lời dẫn ngắn), "summary" (tổng kết & thực hành). Trường sourceExcerpt BẮT BUỘC phải chép nguyên văn 1 câu hoặc 1 dòng có thật trong bài nguồn tương ứng. Để outline là [].`;
+          ? `Tạo đúng ${slideCount} mục dàn ý (${teachingBrief}). Mở đầu, đi qua Lời Chúa / Ý chính / Hỏi đáp và kết thúc bằng thực hành. Mỗi mục có title, purpose, sourceLessonId. Để slides là [].`
+          : `${action === 'repair' ? `Chỉ tạo lại MỘT slide, mục số ${targetIndex! + 1}: ${JSON.stringify(outline![targetIndex!])}. Trả đúng một phần tử trong slides.` : `Tạo đúng ${slideCount} slide theo dàn ý đã duyệt: ${JSON.stringify(outline)}.`} ${teachingBrief} Mỗi slide tối đa 240 ký tự body. Chọn layout phù hợp trong 6 loại: title, scripture, key-points, qa, illustration, summary. Với qa ghi rõ "H. ...\\nT. ...". sourceExcerpt phải chép nguyên văn một câu hoặc dòng trong bài nguồn tương ứng. Để outline là [].`;
       const result = await callGroq({
         model: cfg.textModel,
         apiKey: cfg.apiKey,
@@ -378,7 +398,7 @@ export function createSlidesHandler(deps: Deps = {}) {
         maxRetries: cfg.maxRetries,
         jsonSchemaName: 'catechism_slides',
         jsonSchema,
-        maxTokens: Math.max(4500, 1800 + slideCount * 520),
+        maxTokens: action === 'repair' ? 2500 : Math.max(4500, 1800 + slideCount * 520),
         temperature: 0.2,
         messages: [
           {
@@ -430,9 +450,12 @@ export function createSlidesHandler(deps: Deps = {}) {
               const s = (
                 item && typeof item === 'object' ? item : {}
               ) as Record<string, unknown>;
-              const expectedSource = lessons.find((lesson) => lesson.id === outline?.[index]?.sourceLessonId)
+              const sourceIndex = action === 'repair' ? targetIndex! : index;
+              const expectedSource = lessons.find((lesson) => lesson.id === outline?.[sourceIndex]?.sourceLessonId)
                 ?? lessons[index % lessons.length];
-              const sourceFallback = sourcePassageForIndex(expectedSource.text, index);
+              const sourceFallback = sourcePassageForIndex(expectedSource.text, sourceIndex);
+              const usedSourceFallback = typeof s.body !== 'string' || s.body.trim().length < 2 ||
+                typeof s.sourceExcerpt !== 'string' || s.sourceExcerpt.trim().length < 5;
               const rawSourceId =
                 typeof s.sourceLessonId === 'string'
                   ? s.sourceLessonId.trim()
@@ -449,7 +472,7 @@ export function createSlidesHandler(deps: Deps = {}) {
                 title:
                   typeof s.title === 'string' && s.title.trim().length >= 2
                     ? s.title.trim().slice(0, 100)
-                    : outline?.[index]?.title ?? expectedSource.title,
+                    : outline?.[sourceIndex]?.title ?? expectedSource.title,
                 body:
                   typeof s.body === 'string' && s.body.trim().length >= 2
                     ? s.body.trim().slice(0, 350)
@@ -462,6 +485,7 @@ export function createSlidesHandler(deps: Deps = {}) {
                 sourceLessonId: lessonIds.has(rawSourceId)
                   ? rawSourceId
                   : fallbackLessonId || rawSourceId,
+                generatedFromSource: usedSourceFallback,
               };
             })
           : [],
@@ -495,22 +519,32 @@ export function createSlidesHandler(deps: Deps = {}) {
         sendJson(res, 200, { outline: completedOutline });
         return;
       }
-      if (action === 'content') {
+      if (action === 'content' || action === 'repair') {
         const verifiedSlides = [];
-        for (let index = 0; index < slideCount; index++) {
-          const slide = output.data.slides[index];
+        const indices = action === 'repair' ? [targetIndex!] : Array.from({ length: slideCount }, (_, index) => index);
+        for (const index of indices) {
+          const slide = output.data.slides[action === 'repair' ? 0 : index];
           const outlineItem = outline![index];
           const sourceLesson = lessons.find((lesson) => lesson.id === outlineItem.sourceLessonId)!;
           const safePassage = sourcePassageForIndex(sourceLesson.text, index);
           if (!slide) {
+            if (action === 'repair') {
+              sendJson(res, 502, { code: 'AI_REPAIR_EMPTY', error: 'AI chưa tạo lại được slide này. Vui lòng thử lần nữa.' });
+              return;
+            }
             verifiedSlides.push({
               title: outlineItem.title,
               body: safePassage,
               layout: index === 0 ? 'title' : index === slideCount - 1 ? 'summary' : 'key-points',
               sourceLessonId: sourceLesson.id,
               sourceExcerpt: safePassage,
+              generatedFromSource: true,
             });
             continue;
+          }
+          if (action === 'repair' && slide.generatedFromSource) {
+            sendJson(res, 502, { code: 'AI_REPAIR_INVALID', error: 'AI chưa tạo lại đủ nội dung và câu nguồn cho slide này.' });
+            return;
           }
           const matchingOutline = outlineItem;
           const resolvedExcerpt = sourceLesson
@@ -532,12 +566,17 @@ export function createSlidesHandler(deps: Deps = {}) {
               )
             : null;
           if (!resolvedExcerpt) {
+            if (action === 'repair') {
+              sendJson(res, 502, { code: 'AI_EVIDENCE_INVALID', error: 'Slide tạo lại chưa khớp bài nguồn. Vui lòng thử lần nữa.' });
+              return;
+            }
             verifiedSlides.push({
               title: outlineItem.title,
               body: safePassage,
               layout: slide.layout ?? 'key-points',
               sourceLessonId: sourceLesson.id,
               sourceExcerpt: safePassage,
+              generatedFromSource: true,
             });
             continue;
           }

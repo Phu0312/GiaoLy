@@ -36,6 +36,7 @@ import {
   splitQaBody,
 } from './slideTemplates';
 import { buildPptxBlob, downloadPptx } from '@/services/pptxService';
+import { reviewSlide } from './slideReview';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -106,8 +107,10 @@ const SlideCanvasPreview: React.FC<{
   deckTitle: string;
 }> = ({ slide, index, total, spec, deckTitle }) => {
   const layout = inferSlideLayout(slide, index, total);
-  const badgeLabel = SLIDE_LAYOUT_LABELS[layout].label;
-  const hasImage = Boolean(slide.imageDataUrl);
+  const badgeLabel = slide.activityKind
+    ? { warmup: 'Khởi động', discussion: 'Thảo luận', review: 'Ôn tập' }[slide.activityKind]
+    : SLIDE_LAYOUT_LABELS[layout].label;
+  const hasImage = Boolean(slide.imageDataUrl && !slide.imageDisabled);
   const qa = layout === 'qa' ? splitQaBody(slide.title, slide.body) : null;
   const keyPts = layout === 'key-points' ? splitKeyPoints(slide.body) : [];
 
@@ -567,6 +570,10 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
       style: 'bright',
       template: 'little-angel',
       slideCount: 6,
+      audienceAge: '7-10',
+      durationMinutes: 30,
+      teachingFocus: 'balanced',
+      imageStyle: 'auto',
       outline: [],
       outlineApproved: false,
       slides: [],
@@ -633,12 +640,14 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
     setImageProgress(`Đang vẽ ảnh minh họa AI (0/${targetSlides.length})…`);
     try {
       const activeSpec = resolveSlideTemplate(currentDeck);
+      const originalImages = new Map(targetSlides.map((slide) => [slide.id, slide.imageDataUrl || '']));
       const results = await generateAiIllustrations({
         items: targetSlides.map((s) => ({
           id: s.id,
           title: s.title,
           content: s.body,
-          style: activeSpec.legacyStyle,
+          style: currentDeck.imageStyle && currentDeck.imageStyle !== 'auto' && currentDeck.imageStyle !== 'none'
+            ? currentDeck.imageStyle : activeSpec.legacyStyle,
         })),
         accessCode,
         onProgress: (done, total) => {
@@ -651,7 +660,9 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
       if (byId.size > 0) {
         const latestDeck = deckRef.current ?? currentDeck;
         const nextSlides = latestDeck.slides.map((s) =>
-          byId.has(s.id) ? { ...s, imageDataUrl: byId.get(s.id)! } : s
+          byId.has(s.id) && (s.imageDataUrl || '') === originalImages.get(s.id)
+            ? { ...s, imageDataUrl: byId.get(s.id)!, imageDisabled: s.imageDisabled }
+            : s
         );
         const updated = { ...latestDeck, slides: nextSlides };
         deckRef.current = updated;
@@ -706,6 +717,9 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
           slideCount: deck.slideCount,
           style: spec.legacyStyle,
           template: spec.id,
+          audienceAge: deck.audienceAge ?? '7-10',
+          durationMinutes: deck.durationMinutes ?? 30,
+          teachingFocus: deck.teachingFocus ?? 'balanced',
           ...(action === 'content' ? { outline: deck.outline } : {}),
         },
         accessCode
@@ -740,7 +754,7 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
         setDeck(nextDeck);
         setStage('slides');
         setActiveSlide(0);
-        void generateImagesForSlides(createdSlides, nextDeck);
+        if (deck.imageStyle !== 'none') void generateImagesForSlides(createdSlides, nextDeck);
       }
     } catch (e) {
       setError(
@@ -753,6 +767,57 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
     }
   };
 
+  const repairSlide = async (index: number) => {
+    if (!deck || busy || sourceChanged) return;
+    setBusy(true);
+    setError('');
+    try {
+      const spec = resolveSlideTemplate(deck);
+      const repairOutline = deck.slides.map((slide) => ({
+        title: slide.title || `Slide ${index + 1}`,
+        purpose: deck.outline.find((item) => item.sourceLessonId === slide.sourceLessonId)?.purpose || 'Giúp thiếu nhi hiểu bài học.',
+        sourceLessonId: slide.sourceLessonId,
+      }));
+      const result = await requestSlides({
+        action: 'repair', lessons: sources, slideCount: deck.slides.length,
+        style: spec.legacyStyle, template: spec.id, outline: repairOutline,
+        targetIndex: index, audienceAge: deck.audienceAge ?? '7-10',
+        durationMinutes: deck.durationMinutes ?? 30,
+        teachingFocus: deck.teachingFocus ?? 'balanced',
+      }, accessCode);
+      const replacement = (result.slides as LessonSlide[])[0];
+      if (!replacement) throw new Error('AI chưa tạo lại được slide.');
+      updateDeck({ slides: deck.slides.map((slide, at) => at === index
+        ? { ...slide, ...replacement, id: slide.id, imageDataUrl: '', generatedFromSource: false }
+        : slide) });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không tạo lại được slide.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addActivitySlide = (kind: NonNullable<LessonSlide['activityKind']>) => {
+    if (!deck || deck.slides.length >= 15) return;
+    const sourceSlide = deck.slides[activeSlide];
+    const labels = {
+      warmup: ['Khởi động', `Khi nghe “${sourceSlide.title}”, em nghĩ đến điều gì?`],
+      discussion: ['Cùng thảo luận', `Điều gì trong “${sourceSlide.title}” có thể áp dụng hôm nay?`],
+      review: ['Ôn tập nhanh', `Em nhớ được điều quan trọng nào về “${sourceSlide.title}”?`],
+    } as const;
+    const activity: LessonSlide = {
+      id: crypto.randomUUID(), title: labels[kind][0], body: labels[kind][1],
+      layout: 'illustration', activityKind: kind, activityAnswer: '',
+      sourceLessonId: sourceSlide.sourceLessonId,
+      sourceExcerpt: sourceSlide.sourceExcerpt,
+      imageDataUrl: '', imageDisabled: true,
+    };
+    const slides = [...deck.slides];
+    slides.splice(activeSlide + 1, 0, activity);
+    updateDeck({ slides, slideCount: slides.length });
+    setActiveSlide(activeSlide + 1);
+  };
+
   const moveSlide = (from: number, to: number) => {
     if (!deck || to < 0 || to >= deck.slides.length) return;
     const copy = [...deck.slides];
@@ -763,7 +828,7 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
   };
 
   const duplicateSlideAt = (index: number) => {
-    if (!deck || deck.slides.length >= 20) return;
+    if (!deck || deck.slides.length >= 15) return;
     const target = deck.slides[index];
     if (!target) return;
     const clone: LessonSlide = {
@@ -792,6 +857,12 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
     setBusy(true);
     setError('');
     try {
+      const texts = Object.fromEntries(sources.map((source) => [source.id, source.text]));
+      const spec = resolveSlideTemplate(deck);
+      const firstError = deck.slides.flatMap((slide, index) => reviewSlide(slide, index, deck, texts, spec)
+        .filter((issue) => issue.severity === 'error')
+        .map((issue) => `Slide ${index + 1}: ${issue.message}`))[0];
+      if (firstError) throw new Error(`Cần sửa trước khi xuất: ${firstError}`);
       await flushSave();
       downloadPptx(await buildPptxBlob(deck), deck.title);
     } catch (e) {
@@ -805,6 +876,9 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
     ? resolveSlideTemplate(deck)
     : SLIDE_TEMPLATES['little-angel'];
   const currentSlide = deck?.slides[activeSlide] ?? null;
+  const sourceTexts = Object.fromEntries(sources.map((source) => [source.id, source.text]));
+  const review = deck ? deck.slides.map((slide, index) => reviewSlide(slide, index, deck, sourceTexts, activeSpec)) : [];
+  const issueCount = review.reduce((count, issues) => count + issues.length, 0);
 
   return (
     <div className="min-h-screen bg-[#FFF9EE] text-[#3D2C1E]">
@@ -1070,6 +1144,32 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
                   </label>
                 </div>
 
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <label className="space-y-1.5 text-sm font-semibold text-[#4A382B]">
+                    <span>Nhóm tuổi</span>
+                    <select className="sb-input" value={deck.audienceAge ?? '7-10'} onChange={(e) => updateDeck({ audienceAge: e.target.value as SlideDeck['audienceAge'], outline: [], outlineApproved: false, slides: [] })}>
+                      <option value="7-10">7–10 tuổi</option><option value="11-13">11–13 tuổi</option><option value="14-17">14–17 tuổi</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1.5 text-sm font-semibold text-[#4A382B]">
+                    <span>Thời lượng (phút)</span>
+                    <input className="sb-input" type="number" min={10} max={120} value={deck.durationMinutes ?? 30} onChange={(e) => updateDeck({ durationMinutes: Number(e.target.value), outline: [], outlineApproved: false, slides: [] })} />
+                  </label>
+                  <label className="space-y-1.5 text-sm font-semibold text-[#4A382B]">
+                    <span>Trọng tâm bài dạy</span>
+                    <select className="sb-input" value={deck.teachingFocus ?? 'balanced'} onChange={(e) => updateDeck({ teachingFocus: e.target.value as SlideDeck['teachingFocus'], outline: [], outlineApproved: false, slides: [] })}>
+                      <option value="balanced">Cân bằng</option><option value="scripture">Lời Chúa</option><option value="catechism">Hỏi đáp giáo lý</option><option value="practice">Thực hành sống đạo</option>
+                    </select>
+                  </label>
+                </div>
+
+                <label className="block max-w-sm space-y-1.5 text-sm font-semibold text-[#4A382B]">
+                  <span>Phong cách ảnh minh họa</span>
+                  <select className="sb-input" value={deck.imageStyle ?? 'auto'} onChange={(e) => updateDeck({ imageStyle: e.target.value as SlideDeck['imageStyle'] })}>
+                    <option value="auto">Theo chủ đề trình chiếu</option><option value="bright">Tươi sáng</option><option value="calm">Dịu nhẹ</option><option value="simple">Tối giản</option><option value="none">Không tạo ảnh tự động</option>
+                  </select>
+                </label>
+
                 {/* PowerPoint design templates */}
                 <div className="space-y-2.5">
                   <p className="text-sm font-semibold text-[#4A382B]">
@@ -1195,6 +1295,8 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
                     busy ||
                     deck.slideCount < 3 ||
                     deck.slideCount > 15 ||
+                    (deck.durationMinutes ?? 30) < 10 ||
+                    (deck.durationMinutes ?? 30) > 120 ||
                     !deck.title.trim()
                   }
                   onClick={() => void request('outline')}
@@ -1382,9 +1484,26 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
                               : 'bg-[#FFFCF7] text-[#5B4636] border-[#DECBB2] hover:bg-[#F5E9D5]'
                           }`}
                         >
-                          Slide {index + 1}
+                          Slide {index + 1}{review[index]?.length ? ` · ${review[index].length} cần xem` : ''}
                         </button>
                       ))}
+                    </div>
+
+                    <div className="rounded-xl border border-[#E5D5BE] bg-[#FFF9EE] p-3.5 space-y-2">
+                      <p className="text-sm font-semibold text-[#3D2C1E]">Kiểm tra bài trình chiếu: {issueCount ? `${issueCount} điểm cần xem` : 'đã qua kiểm tra tự động'}</p>
+                      <p className="text-xs text-[#7A6352]">Kiểm tra câu nguồn, nội dung trùng, độ dài chữ, ảnh và độ tương phản. Hãy xem lại trước khi xuất.</p>
+                      {review[activeSlide]?.map((issue, index) => <p key={`${issue.code}-${index}`} className={`text-xs ${issue.severity === 'error' ? 'text-[#A63434]' : 'text-[#8A5A19]'}`}>• {issue.message}</p>)}
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="button" variant="outline" size="sm" disabled={busy || sourceChanged} onClick={() => void repairSlide(activeSlide)}><Sparkles className="w-3.5 h-3.5" />{busy ? 'Đang tạo lại…' : 'AI tạo lại slide này'}</Button>
+                        <span className="text-xs text-[#7A6352] self-center">Chỉ thay nội dung của slide đang chọn.</span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E5D5BE] bg-[#FFF9EE] p-3">
+                      <span className="text-xs font-semibold text-[#4A382B]">Thêm hoạt động:</span>
+                      {([['warmup', 'Khởi động'], ['discussion', 'Thảo luận'], ['review', 'Ôn tập']] as const).map(([kind, label]) =>
+                        <Button key={kind} type="button" variant="outline" size="sm" disabled={deck.slides.length >= 15} onClick={() => addActivitySlide(kind)}><Plus className="w-3.5 h-3.5" />{label}</Button>
+                      )}
                     </div>
 
                     {imageProgress && (
@@ -1492,7 +1611,7 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
                                 updateDeck({
                                   slides: deck.slides.map((slide, index) =>
                                     index === activeSlide
-                                      ? { ...slide, title: e.target.value }
+                                      ? { ...slide, title: e.target.value, generatedFromSource: false }
                                       : slide
                                   ),
                                 })
@@ -1511,7 +1630,7 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
                                 updateDeck({
                                   slides: deck.slides.map((slide, index) =>
                                     index === activeSlide
-                                      ? { ...slide, body: e.target.value }
+                                      ? { ...slide, body: e.target.value, generatedFromSource: false }
                                       : slide
                                   ),
                                 })
@@ -1522,11 +1641,22 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
                             {currentSlide.body.length}/350 ký tự.
                           </p>
 
+                          {currentSlide.activityKind && <label className="block space-y-1 text-sm font-semibold text-[#4A382B]"><span>Gợi ý trả lời (chỉ hiện trong ghi chú)</span><textarea className="sb-input" rows={3} maxLength={500} value={currentSlide.activityAnswer ?? ''} onChange={(e) => updateDeck({ slides: deck.slides.map((slide, index) => index === activeSlide ? { ...slide, activityAnswer: e.target.value } : slide) })} /></label>}
+
+                          <label className="block space-y-1 text-sm font-semibold text-[#4A382B]"><span>Ghi chú cho giáo lý viên</span><textarea className="sb-input" rows={3} maxLength={1200} placeholder="Lời dẫn, câu hỏi gợi mở, thời gian dành cho slide…" value={currentSlide.speakerNotes ?? ''} onChange={(e) => updateDeck({ slides: deck.slides.map((slide, index) => index === activeSlide ? { ...slide, speakerNotes: e.target.value } : slide) })} /></label>
+
                           {/* Illustration Controls */}
                           <div className="space-y-2.5 rounded-xl border border-[#E5D5BE] bg-[#FFF9EE] p-3.5">
                             <p className="text-xs font-bold uppercase tracking-wide text-[#5B4636]">
                               Hình minh họa slide
                             </p>
+                            <label className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#4A382B]">Phong cách ảnh chung
+                              <select className="rounded-lg border border-[#DECBB2] bg-[#FFFCF7] px-2 py-1" value={deck.imageStyle ?? 'auto'} onChange={(e) => updateDeck({ imageStyle: e.target.value as SlideDeck['imageStyle'] })}>
+                                <option value="auto">Theo chủ đề</option><option value="bright">Tươi sáng</option><option value="calm">Dịu nhẹ</option><option value="simple">Tối giản</option><option value="none">Không tạo tự động</option>
+                              </select>
+                            </label>
+                            <label className="flex items-center gap-2 text-xs text-[#5B4636]"><input type="checkbox" checked={Boolean(currentSlide.imageDisabled)} onChange={(e) => updateDeck({ slides: deck.slides.map((slide, index) => index === activeSlide ? { ...slide, imageDisabled: e.target.checked } : slide) })} />Ẩn ảnh trên slide này</label>
+                            {currentSlide.imageDataUrl && !currentSlide.imageDisabled && <div className="flex items-center gap-3 rounded-lg border border-[#DECBB2] bg-white p-2"><img src={currentSlide.imageDataUrl} alt={`Ảnh sẽ xuất cho ${currentSlide.title}`} className="h-20 w-28 rounded object-contain" /><span className="text-xs text-[#5B4636]">Ảnh hiện tại sẽ được đưa vào PowerPoint. Có thể vẽ lại, chọn ảnh bài học hoặc tải ảnh riêng.</span></div>}
 
                             <div className="flex flex-wrap items-center gap-2">
                               <Button
@@ -1549,7 +1679,7 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
                                     : 'AI vẽ ảnh slide này'}
                               </Button>
 
-                              {deck.slides.some((s) => !s.imageDataUrl) && (
+                              {deck.slides.some((s) => !s.imageDataUrl && !s.imageDisabled) && (
                                 <Button
                                   type="button"
                                   variant="outline"
@@ -1557,7 +1687,7 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
                                   disabled={imageBusy || busy}
                                   onClick={() =>
                                     void generateImagesForSlides(
-                                      deck.slides.filter((s) => !s.imageDataUrl),
+                                      deck.slides.filter((s) => !s.imageDataUrl && !s.imageDisabled),
                                       deck
                                     )
                                   }
@@ -1565,6 +1695,8 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
                                   AI vẽ cho tất cả slide trống
                                 </Button>
                               )}
+
+                              <Button type="button" variant="outline" size="sm" disabled={imageBusy || busy} onClick={() => void generateImagesForSlides(deck.slides.filter((slide) => !slide.imageDisabled), deck)}>AI vẽ lại toàn bộ ảnh</Button>
 
                               <Button
                                 type="button"
@@ -1612,7 +1744,7 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
                                       updateDeck({
                                         slides: deck.slides.map((s, idx) =>
                                           idx === activeSlide
-                                            ? { ...s, imageDataUrl: dataUrl }
+                                            ? { ...s, imageDataUrl: dataUrl, imageDisabled: false }
                                             : s
                                         ),
                                       });
@@ -1642,8 +1774,8 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
                                             idx === activeSlide
                                               ? {
                                                   ...s,
-                                                  imageDataUrl:
-                                                    lesson.imageDataUrl,
+                                                  imageDataUrl: lesson.imageDataUrl,
+                                                  imageDisabled: false,
                                                 }
                                               : s
                                           ),

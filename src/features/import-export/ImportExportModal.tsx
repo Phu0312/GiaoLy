@@ -113,44 +113,44 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2C1E14]/55 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
     >
-      <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border-4 border-[#BDE7FF] bg-[#FFFDF7] p-6 md:p-8 shadow-2xl">
+      <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#DECBB2] bg-[#FFFCF7] p-6 md:p-7 shadow-storybook-lg">
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-5 right-5 rounded-full bg-slate-100 p-2 text-slate-600 hover:bg-rose-100 hover:text-rose-600 transition-colors"
+          className="absolute top-4 right-4 rounded-lg bg-[#F5E9D5] p-1.5 text-[#5B4636] hover:bg-[#EFCBD1]/55 hover:text-[#7A222E] transition-colors"
           aria-label="Đóng hộp thoại nhập dữ liệu"
         >
           <X className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-3 mb-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#CFF5D2] text-emerald-700">
-            <FileSpreadsheet className="w-6 h-6" />
+        <div className="flex items-center gap-3 mb-5">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#C7D9B7]/65 text-[#284A24] border border-[#A7C192]">
+            <FileSpreadsheet className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-2xl font-black text-slate-800">
+            <h2 className="font-serif text-xl font-bold text-[#3D2C1E]">
               Nhập câu hỏi từ Excel hoặc JSON
             </h2>
-            <p className="text-sm text-slate-600">
-              Hỗ trợ kiểm tra dữ liệu tự động và báo lỗi chi tiết theo từng dòng
+            <p className="text-xs sm:text-sm text-[#7A6352]">
+              Kiểm tra dữ liệu tự động và báo lỗi chi tiết theo từng dòng.
             </p>
           </div>
         </div>
 
         {/* Hướng dẫn & Tải file mẫu */}
-        <div className="rounded-2xl bg-[#FFF1B8]/60 border-2 border-amber-200 p-4 mb-5">
+        <div className="rounded-xl bg-[#F5E9D5]/70 border border-[#DECAB0] p-4 mb-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="text-sm text-amber-950">
-              <p className="font-extrabold mb-1">📋 Cấu trúc cột chuẩn trong file Excel:</p>
-              <code className="text-xs bg-white/80 px-2 py-1 rounded border border-amber-300 block">
+            <div className="text-sm text-[#3D2C1E]">
+              <p className="font-bold mb-1">Cấu trúc cột chuẩn trong file Excel:</p>
+              <code className="text-xs bg-[#FFFCF7] px-2 py-1 rounded border border-[#DECBB2] block">
                 Question | OptionA | OptionB | OptionC | OptionD | CorrectAnswer | Explanation | Difficulty
               </code>
-              <p className="text-xs mt-1 text-amber-900">
-                * Cột <strong>CorrectAnswer</strong> điền chữ cái <strong>A, B, C</strong> hoặc <strong>D</strong>.
+              <p className="text-xs mt-1 text-[#5B4636]">
+                Cột <strong>CorrectAnswer</strong> điền chữ cái <strong>A, B, C</strong> hoặc <strong>D</strong>.
               </p>
             </div>
             <div className="flex flex-wrap gap-2 shrink-0">
@@ -168,9 +168,8 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                 variant="outline"
                 size="sm"
                 onClick={downloadJsonTemplate}
-                className="bg-white"
               >
-                <FileJson className="w-4 h-4 text-blue-600" />
+                <FileJson className="w-4 h-4 text-[#9A7438]" />
                 Tải JSON mẫu
               </Button>
             </div>
@@ -180,7 +179,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
         {/* Upload Dropzone */}
         <div
           onClick={() => fileInputRef.current?.click()}
-          className="cursor-pointer rounded-2xl border-3 border-dashed border-sky-300 bg-[#BDE7FF]/20 hover:bg-[#BDE7FF]/35 transition-colors p-6 text-center mb-5"
+          className="cursor-pointer rounded-2xl border-2 border-dashed border-[#C7A46A] bg-[#FFF9EE] hover:bg-[#F5E9D5]/60 transition-colors p-6 text-center mb-5"
         >
           <input
             ref={fileInputRef}
@@ -189,44 +188,46 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
             onChange={handleFileChange}
             className="hidden"
           />
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-white text-sky-600 shadow-sm">
-            <Upload className="w-6 h-6" />
+          <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFFCF7] border border-[#DECBB2] text-[#9A7438]">
+            <Upload className="w-5 h-5" />
           </div>
-          <p className="font-extrabold text-slate-800">
-            {fileName ? `Đã chọn: ${fileName}` : 'Bấm vào đây để chọn file Excel (.xlsx) hoặc JSON (.json)'}
+          <p className="font-bold text-[#3D2C1E]">
+            {fileName
+              ? `Đã chọn: ${fileName}`
+              : 'Bấm vào đây để chọn file Excel (.xlsx) hoặc JSON (.json)'}
           </p>
-          <p className="text-xs text-slate-500 mt-1">
-            Hệ thống sẽ đọc và kiểm tra tính hợp lệ của từng câu hỏi trước khi lưu
+          <p className="text-xs text-[#7A6352] mt-1">
+            Hệ thống sẽ đọc và kiểm tra từng câu hỏi trước khi lưu.
           </p>
         </div>
 
         {/* Metadata form if creating a new quiz */}
         {mode === 'create-quiz' && parsedQuestions.length > 0 && (
-          <div className="space-y-3 rounded-2xl bg-white p-4 border-2 border-slate-200 mb-5">
-            <h3 className="text-sm font-extrabold text-slate-700 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-amber-500" />
+          <div className="space-y-3 rounded-xl bg-[#FFF9EE] p-4 border border-[#E5D5BE] mb-5">
+            <h3 className="text-sm font-bold text-[#3D2C1E] flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-[#9A7438]" />
               Thông tin bộ câu hỏi mới
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
+                <label className="block text-xs font-semibold text-[#5B4636] mb-1">
                   Tên bộ câu hỏi
                 </label>
                 <input
                   type="text"
                   value={quizTitle}
                   onChange={(e) => setQuizTitle(e.target.value)}
-                  className="w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-sm font-semibold focus:border-sky-400 focus:outline-none"
+                  className="sb-input font-semibold"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">
+                <label className="block text-xs font-semibold text-[#5B4636] mb-1">
                   Chủ đề giáo lý
                 </label>
                 <select
                   value={quizCategory}
                   onChange={(e) => setQuizCategory(e.target.value)}
-                  className="w-full rounded-xl border-2 border-slate-200 px-3 py-2 text-sm font-semibold focus:border-sky-400 focus:outline-none bg-white"
+                  className="sb-input font-semibold"
                 >
                   {DEFAULT_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -241,14 +242,15 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
 
         {/* Validation Summary */}
         {parsedQuestions.length > 0 && (
-          <div className="rounded-2xl bg-[#CFF5D2]/50 border-2 border-emerald-300 p-4 mb-4 flex items-center gap-3">
-            <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
+          <div className="rounded-xl bg-[#C7D9B7]/45 border border-[#A7C192] p-4 mb-4 flex items-center gap-3">
+            <CheckCircle2 className="w-5 h-5 text-[#3B6E45] shrink-0" />
             <div className="text-sm">
-              <p className="font-extrabold text-emerald-950">
+              <p className="font-bold text-[#223B1E]">
                 Tìm thấy {parsedQuestions.length} câu hỏi hợp lệ sẵn sàng nhập!
               </p>
-              <p className="text-xs text-emerald-800">
-                Ví dụ câu 1: "{parsedQuestions[0].content}" (Đáp án đúng: {parsedQuestions[0].correctAnswer})
+              <p className="text-xs text-[#284A24]">
+                Ví dụ câu 1: &ldquo;{parsedQuestions[0].content}&rdquo; (Đáp án đúng:{' '}
+                {parsedQuestions[0].correctAnswer})
               </p>
             </div>
           </div>
@@ -256,12 +258,12 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
 
         {/* Error List by Row */}
         {errors.length > 0 && (
-          <div className="rounded-2xl bg-rose-50 border-2 border-rose-200 p-4 mb-5 max-h-48 overflow-y-auto">
-            <div className="flex items-center gap-2 font-extrabold text-rose-800 text-sm mb-2">
-              <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+          <div className="rounded-xl bg-[#EFCBD1]/55 border border-[#DDA8B1] p-4 mb-5 max-h-48 overflow-y-auto">
+            <div className="flex items-center gap-2 font-bold text-[#7A222E] text-sm mb-2">
+              <AlertTriangle className="w-5 h-5 text-[#A63434] shrink-0" />
               Phát hiện {errors.length} lỗi dữ liệu cần lưu ý:
             </div>
-            <ul className="space-y-1 text-xs text-rose-700 font-medium list-disc list-inside">
+            <ul className="space-y-1 text-xs text-[#7A222E] font-medium list-disc list-inside">
               {errors.map((err, i) => (
                 <li key={i}>{err.message}</li>
               ))}

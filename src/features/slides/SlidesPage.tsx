@@ -1,18 +1,49 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Check,
+  Copy,
+  Download,
+  Eye,
+  Image as ImageIcon,
+  LayoutTemplate,
+  Loader2,
+  Plus,
+  Sparkles,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import { db } from '@/database/db';
 import { Lesson } from '@/types/lesson';
-import { SlideDeck, LessonSlide } from '@/types/slides';
+import {
+  LessonSlide,
+  SlideDeck,
+  SlideLayoutId,
+  SlideTemplateId,
+} from '@/types/slides';
+import {
+  inferSlideLayout,
+  resolveSlideTemplate,
+  SLIDE_LAYOUT_IDS,
+  SLIDE_LAYOUT_LABELS,
+  SLIDE_TEMPLATE_LIST,
+  SLIDE_TEMPLATES,
+  SlideTemplateSpec,
+  splitKeyPoints,
+  splitQaBody,
+} from './slideTemplates';
 import { buildPptxBlob, downloadPptx } from '@/services/pptxService';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import {
   generateAiIllustrations,
   getOrCreateClientSessionId,
   getStoredAccessCode,
   setStoredAccessCode,
 } from '@/features/ai-quiz-generator/aiQuizApiClient';
-
-const styleLabels = { bright: 'Tươi sáng', calm: 'Dịu nhẹ', simple: 'Tối giản' };
-const inputClass = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm';
-const buttonClass = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50';
 
 function formatLessonLabel(num: string): string {
   const trimmed = num.trim();
@@ -22,112 +53,601 @@ function formatLessonLabel(num: string): string {
 export function slideSource(lesson: Lesson): string {
   return [
     `${formatLessonLabel(lesson.number)}: ${lesson.title}`,
-    lesson.scripture && `Lời Chúa: ${lesson.scripture} ${lesson.scriptureReference}`,
+    lesson.scripture &&
+      `Lời Chúa: ${lesson.scripture} ${lesson.scriptureReference}`,
     ...lesson.keyPoints.map((point) => `Ý chính: ${point}`),
     ...lesson.qa.map((qa) => `${qa.number}. H. ${qa.question}\nT. ${qa.answer}`),
     lesson.poem && `Thơ: ${lesson.poem}`,
     lesson.prayer && `Cầu nguyện: ${lesson.prayer}`,
     lesson.practice && `Thực hành: ${lesson.practice}`,
-  ].filter(Boolean).join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
-async function requestSlides(payload: unknown, accessCode: string): Promise<Record<string, unknown>> {
-  const response = await fetch('/api/ai/slides', { method: 'POST', headers: { 'Content-Type': 'application/json',
-    'x-ai-access-code': accessCode, 'x-client-session-id': getOrCreateClientSessionId() }, body: JSON.stringify(payload) });
+async function requestSlides(
+  payload: unknown,
+  accessCode: string
+): Promise<Record<string, unknown>> {
+  let response: Response;
+  try {
+    response = await fetch('/api/ai/slides', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-ai-access-code': accessCode,
+      'x-client-session-id': getOrCreateClientSessionId(),
+    },
+    body: JSON.stringify(payload),
+    });
+  } catch {
+    throw new Error('Không kết nối được máy chủ AI. Hãy kiểm tra máy chủ ứng dụng và kết nối mạng, rồi thử lại.');
+  }
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || `Không thể tạo slide (HTTP ${response.status}).`);
+  if (!response.ok) {
+    throw new Error(
+      typeof body.error === 'string' ? body.error : `Không thể tạo slide (HTTP ${response.status}).`
+    );
+  }
+  if (!Array.isArray(body.outline) && !Array.isArray(body.slides)) {
+    throw new Error('Máy chủ AI trả dữ liệu không hợp lệ. Hãy tải lại trang và thử lại.');
+  }
   return body;
 }
 
-interface Props { initialLessons: Lesson[]; onBack: () => void; }
+/**
+ * 16:9 WYSIWYG Slide Preview Canvas matching the exported PPTX template & layout.
+ */
+const SlideCanvasPreview: React.FC<{
+  slide: LessonSlide;
+  index: number;
+  total: number;
+  spec: SlideTemplateSpec;
+  deckTitle: string;
+}> = ({ slide, index, total, spec, deckTitle }) => {
+  const layout = inferSlideLayout(slide, index, total);
+  const badgeLabel = SLIDE_LAYOUT_LABELS[layout].label;
+  const hasImage = Boolean(slide.imageDataUrl);
+  const qa = layout === 'qa' ? splitQaBody(slide.title, slide.body) : null;
+  const keyPts = layout === 'key-points' ? splitKeyPoints(slide.body) : [];
+
+  return (
+    <div
+      style={{
+        backgroundColor: `#${spec.bgHex}`,
+        color: `#${spec.bodyHex}`,
+      }}
+      className="relative aspect-video w-full overflow-hidden rounded-2xl border border-[#DECAB0] shadow-storybook select-none flex flex-col justify-between p-[4.5%]"
+    >
+      {/* Template-Specific Decorative Frame */}
+      {spec.id === 'little-angel' && (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[6%]"
+            style={{ backgroundColor: '#DCEFF8' }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-[5%] top-[2.5%] flex items-center gap-1.5"
+          >
+            <span className="h-3 w-3 rounded-full bg-[#F5DE9B] border border-[#C7A46A]" />
+            <span className="h-5 w-14 rounded-full bg-white/95 shadow-sm" />
+          </div>
+        </>
+      )}
+
+      {spec.id === 'bible-storybook' && (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-[2.8%] rounded-xl border-2"
+            style={{
+              backgroundColor: `#${spec.surfaceHex}`,
+              borderColor: `#${spec.borderHex}`,
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-[3.6%] rounded-lg border border-[#E5D2B5]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-[6.5%] top-[2.8%] h-[10%] w-[2.4%] rounded-b bg-[#A84448]"
+          />
+        </>
+      )}
+
+      {spec.id === 'advent' && (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[3.4%]"
+            style={{ backgroundColor: '#5E4382' }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-[5%] top-[5%] flex items-end gap-1"
+          >
+            {['#7D5BA6', '#7D5BA6', '#DFA2B0', '#7D5BA6'].map((candle, idx) => (
+              <div key={idx} className="flex flex-col items-center">
+                <span className="h-2 w-1.5 rounded-full bg-[#F2C94C]" />
+                <span
+                  className="h-4 w-2 rounded-sm"
+                  style={{ backgroundColor: candle }}
+                />
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {spec.id === 'easter' && (
+        <>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2.8%]"
+            style={{ backgroundColor: '#F5DE9B' }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-[2.8%] h-[1.2%]"
+            style={{ backgroundColor: '#C7D9B7' }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-[4.5%] top-[5%] h-10 w-10 rounded-full bg-[#FDF1C8] border border-[#F5DE9B]"
+          />
+        </>
+      )}
+
+      {!['little-angel', 'bible-storybook', 'advent', 'easter'].includes(spec.id) && (
+        <>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[2.8%]" style={{ backgroundColor: `#${spec.accentHex}` }} />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[2.8%] h-[1.2%]" style={{ backgroundColor: `#${spec.accentSoftHex}` }} />
+          <div aria-hidden="true" className="pointer-events-none absolute right-[7%] top-[5%] h-7 w-7 rounded-full border" style={{ backgroundColor: `#${spec.accentSoftHex}`, borderColor: `#${spec.borderHex}` }} />
+        </>
+      )}
+
+      {/* Slide Content Body */}
+      <div className="relative z-10 flex-1 min-h-0 flex flex-col justify-between pt-1">
+        {/* Layout Badge + Heading */}
+        {layout === 'title' ? (
+          <div
+            className={`flex-1 min-h-0 grid gap-4 items-center ${
+              hasImage ? 'grid-cols-12' : 'grid-cols-1 text-center'
+            }`}
+          >
+            <div
+              className={
+                hasImage
+                  ? 'col-span-7 space-y-2.5'
+                  : 'mx-auto max-w-[85%] rounded-2xl border p-5 space-y-2.5'
+              }
+              style={
+                !hasImage
+                  ? {
+                      backgroundColor: `#${spec.secondarySurfaceHex}`,
+                      borderColor: `#${spec.borderHex}`,
+                    }
+                  : undefined
+              }
+            >
+              <span
+                style={{
+                  backgroundColor: `#${spec.accentHex}`,
+                  color: `#${spec.badgeTextHex}`,
+                }}
+                className="inline-block rounded-full px-2.5 py-0.5 text-[10px] sm:text-xs font-bold uppercase tracking-wider"
+              >
+                {badgeLabel}
+              </span>
+              <h3
+                style={{ color: `#${spec.headingHex}` }}
+                className="font-serif text-[clamp(1.1rem,2.5vw,2rem)] font-bold leading-tight"
+              >
+                {slide.title}
+              </h3>
+              <div
+                style={{
+                  backgroundColor: hasImage
+                    ? `#${spec.secondarySurfaceHex}`
+                    : 'transparent',
+                  borderColor: `#${spec.borderHex}`,
+                }}
+                className={
+                  hasImage ? 'rounded-xl border p-3 text-xs sm:text-sm' : 'text-xs sm:text-base'
+                }
+              >
+                <p className="whitespace-pre-wrap leading-relaxed line-clamp-4">
+                  {slide.body}
+                </p>
+              </div>
+            </div>
+
+            {hasImage && (
+              <div className="col-span-5 h-full min-h-0 flex items-center justify-center">
+                <img
+                  src={slide.imageDataUrl}
+                  alt="Minh họa slide"
+                  className="max-h-full max-w-full rounded-xl object-contain"
+                />
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="shrink-0 space-y-1 mb-2">
+              <span
+                style={{
+                  backgroundColor: `#${spec.accentHex}`,
+                  color: `#${spec.badgeTextHex}`,
+                }}
+                className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+              >
+                {badgeLabel}
+              </span>
+              <h3
+                style={{ color: `#${spec.headingHex}` }}
+                className="font-serif text-[clamp(0.95rem,2vw,1.55rem)] font-bold leading-snug truncate"
+              >
+                {slide.title}
+              </h3>
+            </div>
+
+            {/* Layout-Specific Body */}
+            <div className="flex-1 min-h-0 flex gap-4 items-stretch overflow-hidden">
+              {layout === 'scripture' && (
+                <>
+                  <div
+                    style={{
+                      backgroundColor: `#${spec.secondarySurfaceHex}`,
+                      borderColor: `#${spec.accentHex}`,
+                    }}
+                    className="flex-1 rounded-xl border-2 p-3.5 flex items-center justify-center overflow-hidden"
+                  >
+                    <p
+                      style={{ color: `#${spec.headingHex}` }}
+                      className="font-serif italic text-[clamp(0.8rem,1.55vw,1.25rem)] leading-relaxed text-center line-clamp-5"
+                    >
+                      &ldquo;{slide.body.replace(/^[“"]+|[”"]+$/g, '')}&rdquo;
+                    </p>
+                  </div>
+                  {hasImage && (
+                    <img
+                      src={slide.imageDataUrl}
+                      alt="Minh họa"
+                      className="w-[34%] h-full object-contain rounded-xl shrink-0"
+                    />
+                  )}
+                </>
+              )}
+
+              {layout === 'qa' && qa && (
+                <>
+                  <div className="flex-1 flex flex-col gap-2 min-h-0 overflow-hidden">
+                    <div className="rounded-xl border border-[#96C6DA] bg-[#EAF4FA] px-3 py-2 text-[#1E3A4C]">
+                      <p className="text-[clamp(0.75rem,1.35vw,1.05rem)] font-bold line-clamp-2">
+                        H. {qa.question}
+                      </p>
+                    </div>
+                    <div className="flex-1 rounded-xl border border-[#9FB98B] bg-[#EEF6E8] px-3 py-2 text-[#223B1E] flex items-center overflow-hidden">
+                      <p className="text-[clamp(0.75rem,1.35vw,1.05rem)] leading-snug line-clamp-4 whitespace-pre-wrap">
+                        <strong>T.</strong> {qa.answer}
+                      </p>
+                    </div>
+                  </div>
+                  {hasImage && (
+                    <img
+                      src={slide.imageDataUrl}
+                      alt="Minh họa"
+                      className="w-[34%] h-full object-contain rounded-xl shrink-0"
+                    />
+                  )}
+                </>
+              )}
+
+              {layout === 'illustration' && (
+                <>
+                  {hasImage && (
+                    <img
+                      src={slide.imageDataUrl}
+                      alt="Minh họa"
+                      className="w-[54%] h-full object-contain rounded-xl shrink-0"
+                    />
+                  )}
+                  <div
+                    style={{
+                      backgroundColor: `#${spec.secondarySurfaceHex}`,
+                      borderColor: `#${spec.borderHex}`,
+                    }}
+                    className="flex-1 rounded-xl border p-3.5 flex items-center overflow-hidden"
+                  >
+                    <p className="whitespace-pre-wrap text-[clamp(0.78rem,1.4vw,1.12rem)] leading-relaxed line-clamp-6">
+                      {slide.body}
+                    </p>
+                  </div>
+                </>
+              )}
+
+              {layout === 'summary' && (
+                <>
+                  <div className="flex-1 rounded-xl border-2 border-[#DFC06B] bg-[#FBF2D6] p-3.5 flex flex-col justify-center overflow-hidden">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#8A5A19] mb-1">
+                      Quyết tâm sống đạo mỗi ngày
+                    </span>
+                    <p
+                      style={{ color: `#${spec.headingHex}` }}
+                      className="font-semibold text-[clamp(0.8rem,1.5vw,1.2rem)] leading-relaxed whitespace-pre-wrap line-clamp-4"
+                    >
+                      {slide.body}
+                    </p>
+                  </div>
+                  {hasImage && (
+                    <img
+                      src={slide.imageDataUrl}
+                      alt="Minh họa"
+                      className="w-[34%] h-full object-contain rounded-xl shrink-0"
+                    />
+                  )}
+                </>
+              )}
+
+              {layout === 'key-points' && (
+                <>
+                  <div
+                    style={{
+                      backgroundColor: `#${spec.secondarySurfaceHex}`,
+                      borderColor: `#${spec.borderHex}`,
+                    }}
+                    className="flex-1 rounded-xl border p-3.5 flex items-center overflow-hidden"
+                  >
+                    {keyPts.length > 1 ? (
+                      <ol className="list-decimal list-inside space-y-1.5 text-[clamp(0.78rem,1.45vw,1.15rem)] leading-snug">
+                        {keyPts.map((pt, i) => (
+                          <li key={i}>{pt}</li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="whitespace-pre-wrap text-[clamp(0.8rem,1.5vw,1.2rem)] leading-relaxed line-clamp-5">
+                        {slide.body}
+                      </p>
+                    )}
+                  </div>
+                  {hasImage && (
+                    <img
+                      src={slide.imageDataUrl}
+                      alt="Minh họa"
+                      className="w-[35%] h-full object-contain rounded-xl shrink-0"
+                    />
+                  )}
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div
+        style={{ color: `#${spec.mutedHex}` }}
+        className="relative z-10 mt-2 flex items-center justify-between text-[10px] sm:text-xs font-medium shrink-0"
+      >
+        <span className="truncate max-w-[75%]">{deckTitle}</span>
+        <span className="font-bold">
+          {index + 1}/{total}
+        </span>
+      </div>
+    </div>
+  );
+};
+
+interface Props {
+  initialLessons: Lesson[];
+  onBack: () => void;
+}
 
 export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
   const [decks, setDecks] = useState<SlideDeck[]>([]);
   const [deck, setDeck] = useState<SlideDeck | null>(null);
   const [lessons, setLessons] = useState<Lesson[]>(initialLessons);
-  const [stage, setStage] = useState<'list' | 'config' | 'outline' | 'slides' | 'preview'>('list');
+  const [allLessons, setAllLessons] = useState<Lesson[]>([]);
+  const [quickSelectedLessonIds, setQuickSelectedLessonIds] = useState<
+    string[]
+  >([]);
+  const [stage, setStage] = useState<
+    'list' | 'config' | 'outline' | 'slides' | 'preview'
+  >('list');
   const [activeSlide, setActiveSlide] = useState(0);
   const [accessCode, setAccessCode] = useState(getStoredAccessCode());
   const [imageBusy, setImageBusy] = useState(false);
   const [imageProgress, setImageProgress] = useState('');
   const [busy, setBusy] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>('saved');
+  const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'error'>(
+    'saved'
+  );
   const [error, setError] = useState('');
   const initialized = useRef(false);
   const saveSeq = useRef(0);
   const deckRef = useRef<SlideDeck | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const uploadImgRef = useRef<HTMLInputElement>(null);
 
   const flushSave = async () => {
     const snapshot = deckRef.current;
     if (!snapshot || !initialized.current) return;
     const seq = saveSeq.current;
     setSaveStatus('saving');
-    const job = saveQueue.current.catch(() => undefined).then(async () => {
-      await db.slideDecks.put({ ...snapshot, updatedAt: new Date().toISOString() });
-      if (seq === saveSeq.current) { setSaveStatus('saved'); await refresh(); }
-    });
+    const job = saveQueue.current
+      .catch(() => undefined)
+      .then(async () => {
+        await db.slideDecks.put({
+          ...snapshot,
+          updatedAt: new Date().toISOString(),
+        });
+        if (seq === saveSeq.current) {
+          setSaveStatus('saved');
+          await refresh();
+        }
+      });
     saveQueue.current = job;
-    try { await job; }
-    catch (e) {
+    try {
+      await job;
+    } catch (e) {
       setSaveStatus('error');
       setError(e instanceof Error ? e.message : 'Không lưu được bản nháp.');
       throw e;
     }
   };
 
-  const refresh = async () => setDecks((await db.slideDecks.toArray()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
-  useEffect(() => { void refresh().catch((e) => setError(String(e))); }, []);
+  const refresh = async () => {
+    const [savedDecks, storedLessons] = await Promise.all([
+      db.slideDecks.toArray(),
+      db.lessons.toArray(),
+    ]);
+    setDecks(
+      savedDecks.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    );
+    setAllLessons(
+      storedLessons.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    );
+  };
+
+  useEffect(() => {
+    void refresh().catch((e) => setError(String(e)));
+  }, []);
+
   useEffect(() => {
     if (!deck || !initialized.current) return;
     deckRef.current = deck;
     ++saveSeq.current;
     setSaveStatus('saving');
-    const timer = window.setTimeout(() => { void flushSave().catch(() => undefined); }, 500);
+    const timer = window.setTimeout(() => {
+      void flushSave().catch(() => undefined);
+    }, 500);
     return () => window.clearTimeout(timer);
   }, [deck]);
+
   useEffect(() => {
     if (saveStatus === 'saved') return;
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
-    window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn);
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
   }, [saveStatus]);
 
-  const sources = useMemo(() => lessons.map((lesson) => ({ id: lesson.id, title: `Bài ${lesson.number}: ${lesson.title}`, text: slideSource(lesson) })), [lessons]);
-  const sourceChanged = Boolean(deck && lessons.some((lesson) => deck.sourceVersions[lesson.id] !== lesson.updatedAt));
+  const sources = useMemo(
+    () =>
+      lessons.map((lesson) => ({
+        id: lesson.id,
+        title: `${formatLessonLabel(lesson.number)}: ${lesson.title}`,
+        text: slideSource(lesson),
+      })),
+    [lessons]
+  );
+  const sourceChanged = Boolean(
+    deck &&
+      lessons.some((lesson) => deck.sourceVersions[lesson.id] !== lesson.updatedAt)
+  );
 
-  const createDeck = async () => {
-    if (!initialLessons.length) return;
+  const createDeckFromLessons = async (chosenLessons: Lesson[]) => {
+    if (!chosenLessons.length) return;
     const now = new Date().toISOString();
-    const created: SlideDeck = { id: crypto.randomUUID(), title: `Bài trình chiếu ${initialLessons.map((lesson) => formatLessonLabel(lesson.number)).join(', ')}`,
-      lessonIds: initialLessons.map((lesson) => lesson.id), sourceVersions: Object.fromEntries(initialLessons.map((lesson) => [lesson.id, lesson.updatedAt])),
-      style: 'bright', slideCount: 6, outline: [], outlineApproved: false, slides: [], createdAt: now, updatedAt: now };
-    await db.slideDecks.add(created); initialized.current = true; deckRef.current = created; setDeck(created); setStage('config'); await refresh();
+    const created: SlideDeck = {
+      id: crypto.randomUUID(),
+      title: `Bài trình chiếu ${chosenLessons
+        .map((lesson) => formatLessonLabel(lesson.number))
+        .join(', ')}`,
+      lessonIds: chosenLessons.map((lesson) => lesson.id),
+      sourceVersions: Object.fromEntries(
+        chosenLessons.map((lesson) => [lesson.id, lesson.updatedAt])
+      ),
+      style: 'bright',
+      template: 'little-angel',
+      slideCount: 6,
+      outline: [],
+      outlineApproved: false,
+      slides: [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    setLessons(chosenLessons);
+    await db.slideDecks.add(created);
+    initialized.current = true;
+    deckRef.current = created;
+    setDeck(created);
+    setStage('config');
+    await refresh();
   };
+
   const openDeck = async (selected: SlideDeck) => {
-    const loaded = (await Promise.all(selected.lessonIds.map((id) => db.lessons.get(id)))).filter((lesson): lesson is Lesson => Boolean(lesson));
-    if (loaded.length !== selected.lessonIds.length) { setError('Một số bài nguồn đã bị xóa. Bản nháp vẫn được giữ; hãy khôi phục bài học từ sao lưu.'); return; }
-    setLessons(loaded); initialized.current = true; deckRef.current = selected; setDeck(selected); setError('');
-    setStage(selected.slides.length ? 'slides' : selected.outline.length ? 'outline' : 'config');
+    const loaded = (
+      await Promise.all(selected.lessonIds.map((id) => db.lessons.get(id)))
+    ).filter((lesson): lesson is Lesson => Boolean(lesson));
+    if (loaded.length !== selected.lessonIds.length) {
+      setError(
+        'Một số bài nguồn đã bị xóa. Bản nháp vẫn được giữ; hãy khôi phục bài học từ sao lưu.'
+      );
+      return;
+    }
+    setLessons(loaded);
+    initialized.current = true;
+    deckRef.current = selected;
+    setDeck(selected);
+    setActiveSlide(0);
+    setError('');
+    setStage(
+      selected.slides.length
+        ? 'slides'
+        : selected.outline.length
+          ? 'outline'
+          : 'config'
+    );
   };
-  const updateDeck = (patch: Partial<SlideDeck>) => { if (deck) { const next = { ...deck, ...patch }; deckRef.current = next; setDeck(next); setError(''); } };
-  const generateImagesForSlides = async (targetSlides: LessonSlide[], currentDeck: SlideDeck) => {
+
+  const updateDeck = (patch: Partial<SlideDeck>) => {
+    if (deck) {
+      const next = { ...deck, ...patch };
+      deckRef.current = next;
+      setDeck(next);
+      setError('');
+    }
+  };
+
+  const selectTemplate = (templateId: SlideTemplateId) => {
+    const spec = SLIDE_TEMPLATES[templateId];
+    updateDeck({
+      template: templateId,
+      style: spec.legacyStyle,
+    });
+  };
+
+  const generateImagesForSlides = async (
+    targetSlides: LessonSlide[],
+    currentDeck: SlideDeck
+  ) => {
     if (!targetSlides.length || imageBusy) return;
     setImageBusy(true);
     setImageProgress(`Đang vẽ ảnh minh họa AI (0/${targetSlides.length})…`);
     try {
+      const activeSpec = resolveSlideTemplate(currentDeck);
       const results = await generateAiIllustrations({
         items: targetSlides.map((s) => ({
           id: s.id,
           title: s.title,
           content: s.body,
-          style: currentDeck.style,
+          style: activeSpec.legacyStyle,
         })),
         accessCode,
         onProgress: (done, total) => {
           setImageProgress(`Đang vẽ ảnh minh họa AI (${done}/${total})…`);
         },
       });
-      const byId = new Map(results.filter((r) => r.imageDataUrl).map((r) => [r.id, r.imageDataUrl]));
+      const byId = new Map(
+        results.filter((r) => r.imageDataUrl).map((r) => [r.id, r.imageDataUrl])
+      );
       if (byId.size > 0) {
         const latestDeck = deckRef.current ?? currentDeck;
         const nextSlides = latestDeck.slides.map((s) =>
@@ -151,23 +671,68 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
 
   const request = async (action: 'outline' | 'content') => {
     if (!deck || busy) return;
-    if (sourceChanged) { setError('Bài nguồn đã thay đổi. Hãy tạo bản trình chiếu mới từ bài học hiện tại.'); return; }
-    if (sources.some((source) => source.text.length < 50 || source.text.length > 10000) || sources.reduce((sum, source) => sum + source.text.length, 0) > 30000) { setError('Nguồn phải có 50–10.000 ký tự mỗi bài và tối đa 30.000 ký tự tổng.'); return; }
-    if (action === 'content' && (!deck.outlineApproved || deck.outline.length !== deck.slideCount)) { setError('Cần duyệt đủ dàn ý trước khi tạo slide.'); return; }
-    setBusy(true); setError('');
+    if (sourceChanged) {
+      setError(
+        'Bài nguồn đã thay đổi. Hãy tạo bản trình chiếu mới từ bài học hiện tại.'
+      );
+      return;
+    }
+    if (
+      sources.some(
+        (source) => source.text.length < 50 || source.text.length > 10000
+      ) ||
+      sources.reduce((sum, source) => sum + source.text.length, 0) > 30000
+    ) {
+      setError(
+        'Nguồn phải có 50–10.000 ký tự mỗi bài và tối đa 30.000 ký tự tổng.'
+      );
+      return;
+    }
+    if (
+      action === 'content' &&
+      (!deck.outlineApproved || deck.outline.length !== deck.slideCount)
+    ) {
+      setError('Cần duyệt đủ dàn ý trước khi tạo slide.');
+      return;
+    }
+    setBusy(true);
+    setError('');
     try {
-      const result = await requestSlides({ action, lessons: sources, slideCount: deck.slideCount, style: deck.style,
-        ...(action === 'content' ? { outline: deck.outline } : {}) }, accessCode);
+      const spec = resolveSlideTemplate(deck);
+      const result = await requestSlides(
+        {
+          action,
+          lessons: sources,
+          slideCount: deck.slideCount,
+          style: spec.legacyStyle,
+          template: spec.id,
+          ...(action === 'content' ? { outline: deck.outline } : {}),
+        },
+        accessCode
+      );
       if (action === 'outline') {
         const outline = result.outline as SlideDeck['outline'];
-        if (!Array.isArray(outline) || outline.length !== deck.slideCount) throw new Error('AI chưa tạo đủ dàn ý.');
-        updateDeck({ outline, outlineApproved: false, slides: [] }); setStage('outline');
+        if (!Array.isArray(outline) || outline.length !== deck.slideCount) {
+          throw new Error('AI chưa tạo đủ dàn ý.');
+        }
+        updateDeck({ outline, outlineApproved: false, slides: [] });
+        setStage('outline');
       } else {
-        const generated = result.slides as Omit<LessonSlide, 'id' | 'imageDataUrl'>[];
-        if (!Array.isArray(generated) || generated.length !== deck.slideCount) throw new Error('AI chưa tạo đủ slide.');
-        const createdSlides: LessonSlide[] = generated.map((slide) => ({
+        const generated = result.slides as Omit<
+          LessonSlide,
+          'id' | 'imageDataUrl'
+        >[];
+        if (!Array.isArray(generated) || generated.length !== deck.slideCount) {
+          throw new Error('AI chưa tạo đủ slide.');
+        }
+        const createdSlides: LessonSlide[] = generated.map((slide, idx) => ({
           ...slide,
           id: crypto.randomUUID(),
+          layout: inferSlideLayout(
+            { ...slide, imageDataUrl: '' },
+            idx,
+            generated.length
+          ),
           imageDataUrl: '',
         }));
         const nextDeck: SlideDeck = { ...deck, slides: createdSlides };
@@ -177,60 +742,1039 @@ export const SlidesPage: React.FC<Props> = ({ initialLessons, onBack }) => {
         setActiveSlide(0);
         void generateImagesForSlides(createdSlides, nextDeck);
       }
-    } catch (e) { setError(e instanceof Error ? e.message : 'Không tạo được nội dung PowerPoint.'); }
-    finally { setBusy(false); }
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? e.message
+          : 'Không tạo được nội dung PowerPoint.'
+      );
+    } finally {
+      setBusy(false);
+    }
   };
+
+  const moveSlide = (from: number, to: number) => {
+    if (!deck || to < 0 || to >= deck.slides.length) return;
+    const copy = [...deck.slides];
+    const [moved] = copy.splice(from, 1);
+    copy.splice(to, 0, moved);
+    updateDeck({ slides: copy });
+    setActiveSlide(to);
+  };
+
+  const duplicateSlideAt = (index: number) => {
+    if (!deck || deck.slides.length >= 20) return;
+    const target = deck.slides[index];
+    if (!target) return;
+    const clone: LessonSlide = {
+      ...target,
+      id: crypto.randomUUID(),
+      title: `${target.title} (Bản sao)`.slice(0, 100),
+    };
+    const nextSlides = [
+      ...deck.slides.slice(0, index + 1),
+      clone,
+      ...deck.slides.slice(index + 1),
+    ];
+    updateDeck({ slides: nextSlides, slideCount: nextSlides.length });
+    setActiveSlide(index + 1);
+  };
+
+  const deleteSlideAt = (index: number) => {
+    if (!deck || deck.slides.length <= 1) return;
+    const nextSlides = deck.slides.filter((_, idx) => idx !== index);
+    updateDeck({ slides: nextSlides, slideCount: nextSlides.length });
+    setActiveSlide(Math.max(0, Math.min(activeSlide, nextSlides.length - 1)));
+  };
+
   const exportDeck = async () => {
     if (!deck || busy) return;
-    setBusy(true); setError('');
+    setBusy(true);
+    setError('');
     try {
       await flushSave();
       downloadPptx(await buildPptxBlob(deck), deck.title);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Không xuất được PPTX.'); }
-    finally { setBusy(false); }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Không xuất được PPTX.');
+    } finally {
+      setBusy(false);
+    }
   };
 
-  return <main className="mx-auto max-w-5xl space-y-5 p-5 text-slate-900">
-    <div className="flex flex-wrap items-center justify-between gap-3"><button className="text-sm font-semibold text-blue-700" onClick={stage === 'list' ? onBack : () => { void flushSave().then(() => { setStage('list'); setDeck(null); deckRef.current = null; initialized.current = false; void refresh(); }).catch(() => undefined); }}>← {stage === 'list' ? 'Thư viện bài học' : 'Danh sách bản nháp'}</button>{deck && <span role="status" className="text-sm text-slate-600">{saveStatus === 'saving' ? 'Đang lưu bản nháp…' : saveStatus === 'error' ? 'Lỗi lưu' : 'Đã lưu bản nháp'}</span>}</div>
-    <div><h1 className="text-2xl font-bold">AI tạo PowerPoint</h1><p className="text-sm text-slate-600">Dùng bài học đã chọn làm nguồn; dàn ý và slide phải được giáo lý viên duyệt.</p></div>
-    {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-    {stage === 'list' && <div className="space-y-4">{initialLessons.length > 0 && <button className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white" onClick={() => void createDeck()}>Tạo từ {initialLessons.length} bài đã chọn</button>}
-      <section className="rounded-xl border bg-white p-5"><h2 className="font-bold">Bản nháp đã lưu</h2>{decks.length ? <div className="mt-3 divide-y">{decks.map((item) => <div key={item.id} className="flex items-center justify-between gap-3 py-3"><div><strong>{item.title}</strong><p className="text-xs text-slate-500">{item.slides.length}/{item.slideCount} slide · {new Date(item.updatedAt).toLocaleString('vi-VN')}</p></div><div className="flex gap-2"><button className={buttonClass} onClick={() => void openDeck(item)}>Mở</button><button className={buttonClass + ' text-red-700'} onClick={async () => { if (window.confirm(`Xóa bản nháp "${item.title}"?`)) { await db.slideDecks.delete(item.id); await refresh(); } }}>Xóa</button></div></div>)}</div> : <p className="mt-2 text-sm text-slate-600">Chưa có bản nháp PowerPoint.</p>}</section></div>}
-    {deck && stage !== 'list' && <>
-      <div className="flex flex-wrap gap-2 text-sm">{(['config', 'outline', 'slides', 'preview'] as const).map((step, index) => <span key={step} className={`rounded-full px-3 py-1 ${stage === step ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}>{index + 1}. {['Thiết lập', 'Dàn ý', 'Slide', 'Xem trước'][index]}</span>)}</div>
-      {stage === 'config' && <section className="space-y-4 rounded-xl border bg-white p-5"><h2 className="text-lg font-bold">Thiết lập bài trình chiếu</h2><p className="text-sm text-slate-600">Nguồn: {lessons.map((lesson) => `Bài ${lesson.number}`).join(', ')}</p>
-        <label className="block text-sm font-semibold">Tên bài trình chiếu<input className={inputClass} value={deck.title} onChange={(e) => updateDeck({ title: e.target.value })}/></label>
-        <label className="block text-sm font-semibold">Số slide<input className={inputClass + ' max-w-28'} type="number" min={3} max={15} value={deck.slideCount} onChange={(e) => updateDeck({ slideCount: Number(e.target.value), outline: [], outlineApproved: false, slides: [] })}/></label>
-        <label className="block text-sm font-semibold">Phong cách<select className={inputClass + ' max-w-xs'} value={deck.style} onChange={(e) => updateDeck({ style: e.target.value as SlideDeck['style'] })}>{Object.entries(styleLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-        <details className="text-sm"><summary className="cursor-pointer font-semibold">Xem nội dung nguồn gửi đến AI</summary>{sources.map((source) => <div key={source.id} className="mt-2 rounded-lg bg-slate-50 p-3"><strong>{source.title}</strong><p className="mt-1 whitespace-pre-wrap">{source.text}</p></div>)}</details>
-        <label className="block text-sm font-semibold">Mã truy cập AI<input type="password" className={inputClass + ' max-w-sm'} value={accessCode} onChange={(e) => { setAccessCode(e.target.value); setStoredAccessCode(e.target.value); }}/></label>
-        <button disabled={busy || deck.slideCount < 3 || deck.slideCount > 15 || !deck.title.trim()} className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white disabled:opacity-50" onClick={() => void request('outline')}>{busy ? 'Đang tạo…' : 'AI tạo dàn ý'}</button>
-      </section>}
-      {stage === 'outline' && <section className="space-y-4 rounded-xl border bg-white p-5"><h2 className="text-lg font-bold">Duyệt dàn ý</h2><p className="text-sm text-slate-600">Kiểm tra nội dung và bài nguồn trước khi tạo slide.</p>
-        {deck.outline.map((item, index) => <div key={index} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_1fr_170px]"><label className="text-sm">Tiêu đề<input className={inputClass} value={item.title} onChange={(e) => updateDeck({ outline: deck.outline.map((entry, i) => i === index ? { ...entry, title: e.target.value } : entry), outlineApproved: false, slides: [] })}/></label><label className="text-sm">Mục đích<input className={inputClass} value={item.purpose} onChange={(e) => updateDeck({ outline: deck.outline.map((entry, i) => i === index ? { ...entry, purpose: e.target.value } : entry), outlineApproved: false, slides: [] })}/></label><label className="text-sm">Bài nguồn<select className={inputClass} value={item.sourceLessonId} onChange={(e) => updateDeck({ outline: deck.outline.map((entry, i) => i === index ? { ...entry, sourceLessonId: e.target.value } : entry), outlineApproved: false, slides: [] })}>{lessons.map((lesson) => <option key={lesson.id} value={lesson.id}>Bài {lesson.number}</option>)}</select></label></div>)}
-        <div className="flex gap-2"><button className={buttonClass} onClick={() => setStage('config')}>Quay lại thiết lập</button><button className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white" onClick={() => { updateDeck({ outlineApproved: true }); setStage('slides'); }}>Duyệt dàn ý</button></div>
-      </section>}
-      {stage === 'slides' && <section className="space-y-4 rounded-xl border bg-white p-5"><h2 className="text-lg font-bold">Chỉnh sửa slide</h2>{!deck.slides.length ? <div className="space-y-3"><p className="text-sm text-slate-600">Dàn ý đã duyệt. AI sẽ tạo nội dung từ bài học đã chọn.</p><button disabled={busy || !deck.outlineApproved} className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white disabled:opacity-50" onClick={() => void request('content')}>{busy ? 'Đang tạo…' : 'AI tạo nội dung slide'}</button></div> : <>
-        <div className="flex flex-wrap gap-2">{deck.slides.map((slide, index) => <button key={slide.id} className={index === activeSlide ? 'rounded-lg bg-blue-600 px-3 py-1 text-sm text-white' : buttonClass} onClick={() => setActiveSlide(index)}>Slide {index + 1}</button>)}</div>
-        {imageProgress && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm font-medium text-blue-800">{imageProgress}</p>}
-        {deck.slides[activeSlide] && <div className="space-y-3"><label className="block text-sm font-semibold">Tiêu đề<input className={inputClass} maxLength={100} value={deck.slides[activeSlide].title} onChange={(e) => updateDeck({ slides: deck.slides.map((slide, index) => index === activeSlide ? { ...slide, title: e.target.value } : slide) })}/></label><label className="block text-sm font-semibold">Nội dung<textarea className={inputClass} rows={6} maxLength={350} value={deck.slides[activeSlide].body} onChange={(e) => updateDeck({ slides: deck.slides.map((slide, index) => index === activeSlide ? { ...slide, body: e.target.value } : slide) })}/></label><p className="text-xs text-slate-500">{deck.slides[activeSlide].body.length}/350 ký tự.</p><p className="rounded-lg bg-slate-50 p-3 text-sm"><strong>Nguồn:</strong> {lessons.find((lesson) => lesson.id === deck.slides[activeSlide].sourceLessonId)?.title} · “{deck.slides[activeSlide].sourceExcerpt}”</p>
-        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-          <label className="block text-sm font-semibold">Hình minh họa slide
-            <select className={inputClass + ' max-w-sm'} value={lessons.some((l) => l.imageDataUrl === deck.slides[activeSlide].imageDataUrl) ? deck.slides[activeSlide].imageDataUrl : ''} onChange={(e) => updateDeck({ slides: deck.slides.map((slide, index) => index === activeSlide ? { ...slide, imageDataUrl: e.target.value } : slide) })}>
-              <option value="">{deck.slides[activeSlide].imageDataUrl && !lessons.some((l) => l.imageDataUrl === deck.slides[activeSlide].imageDataUrl) ? 'Đang dùng ảnh minh họa AI' : 'Không dùng ảnh'}</option>
-              {lessons.filter((lesson) => lesson.imageDataUrl).map((lesson) => <option key={lesson.id} value={lesson.imageDataUrl}>Ảnh bài {lesson.number}</option>)}
-            </select>
-          </label>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" disabled={imageBusy || busy} className="rounded-lg bg-blue-50 border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50" onClick={() => void generateImagesForSlides([deck.slides[activeSlide]], deck)}>{imageBusy ? 'Đang vẽ…' : deck.slides[activeSlide].imageDataUrl ? 'AI vẽ lại ảnh slide này' : 'AI vẽ ảnh slide này'}</button>
-            {deck.slides.some((s) => !s.imageDataUrl) && <button type="button" disabled={imageBusy || busy} className={buttonClass + ' text-xs'} onClick={() => void generateImagesForSlides(deck.slides.filter((s) => !s.imageDataUrl), deck)}>AI vẽ cho tất cả slide trống</button>}
-            {deck.slides[activeSlide].imageDataUrl && <button type="button" className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50" onClick={() => updateDeck({ slides: deck.slides.map((slide, index) => index === activeSlide ? { ...slide, imageDataUrl: '' } : slide) })}>Bỏ ảnh</button>}
+  const activeSpec = deck
+    ? resolveSlideTemplate(deck)
+    : SLIDE_TEMPLATES['little-angel'];
+  const currentSlide = deck?.slides[activeSlide] ?? null;
+
+  return (
+    <div className="min-h-screen bg-[#FFF9EE] text-[#3D2C1E]">
+      <main className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6 py-6">
+        {/* Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5D5BE] pb-4">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={
+              stage === 'list'
+                ? onBack
+                : () => {
+                    void flushSave()
+                      .then(() => {
+                        setStage('list');
+                        setDeck(null);
+                        deckRef.current = null;
+                        initialized.current = false;
+                        void refresh();
+                      })
+                      .catch(() => undefined);
+                  }
+            }
+          >
+            <ArrowLeft className="w-4 h-4" />
+            {stage === 'list' ? 'Thư viện bài học' : 'Danh sách bản nháp'}
+          </Button>
+
+          {deck && (
+            <span
+              role="status"
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border ${
+                saveStatus === 'error'
+                  ? 'bg-[#EFCBD1]/60 text-[#7A222E] border-[#DDA8B1]'
+                  : saveStatus === 'saved'
+                    ? 'bg-[#C7D9B7]/60 text-[#284A24] border-[#A7C192]'
+                    : 'bg-[#F5E9D5] text-[#5B4636] border-[#DFCCB2]'
+              }`}
+            >
+              {saveStatus === 'saved' && <Check className="w-3.5 h-3.5" />}
+              {saveStatus === 'saving'
+                ? 'Đang lưu bản nháp…'
+                : saveStatus === 'error'
+                  ? 'Lỗi lưu'
+                  : 'Đã lưu bản nháp'}
+            </span>
+          )}
+        </div>
+
+        <div>
+          <h1 className="sb-h1">AI tạo PowerPoint Giáo lý</h1>
+          <p className="mt-1 text-sm text-[#7A6352]">
+            Thiết kế bài trình chiếu 16:9 với {SLIDE_TEMPLATE_LIST.length} chủ đề dùng cho mọi bài học, 6 bố cục và hình minh họa tự động.
+          </p>
+        </div>
+
+        {error && (
+          <p
+            role="alert"
+            className="rounded-xl border border-[#DDA8B1] bg-[#EFCBD1]/55 p-3.5 text-sm font-medium text-[#7A222E]"
+          >
+            {error}
+          </p>
+        )}
+
+        {/* STAGE 0: DECK LIST & NEW DECK LAUNCHER */}
+        {stage === 'list' && (
+          <div className="space-y-5">
+            {initialLessons.length > 0 ? (
+              <div className="sb-paper-panel p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#9A7438]">
+                    Bài học đã chọn làm nguồn
+                  </p>
+                  <p className="font-serif text-lg font-bold text-[#3D2C1E] mt-0.5">
+                    {initialLessons
+                      .map((l) => `${formatLessonLabel(l.number)}: ${l.title}`)
+                      .join(' · ')}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="default"
+                  size="lg"
+                  onClick={() => void createDeckFromLessons(initialLessons)}
+                >
+                  <Plus className="w-4 h-4 text-[#F5DE9B]" />
+                  Tạo từ {initialLessons.length} bài đã chọn
+                </Button>
+              </div>
+            ) : (
+              allLessons.length > 0 && (
+                <section className="sb-card p-5 space-y-3">
+                  <h2 className="sb-h2">Chọn bài học để tạo PowerPoint mới</h2>
+                  <div className="max-h-48 overflow-y-auto divide-y divide-[#EFE3D2] rounded-xl border border-[#E5D5BE] bg-[#FFF9EE] px-3">
+                    {allLessons.map((lesson) => (
+                      <label
+                        key={lesson.id}
+                        className="flex items-center gap-3 py-2.5 text-sm cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4 rounded accent-[#5B4636]"
+                          checked={quickSelectedLessonIds.includes(lesson.id)}
+                          onChange={() =>
+                            setQuickSelectedLessonIds((ids) =>
+                              ids.includes(lesson.id)
+                                ? ids.filter((id) => id !== lesson.id)
+                                : [...ids, lesson.id]
+                            )
+                          }
+                        />
+                        <span className="font-semibold text-[#3D2C1E]">
+                          {formatLessonLabel(lesson.number)}: {lesson.title}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="default"
+                    disabled={!quickSelectedLessonIds.length}
+                    onClick={() =>
+                      void createDeckFromLessons(
+                        allLessons.filter((l) =>
+                          quickSelectedLessonIds.includes(l.id)
+                        )
+                      )
+                    }
+                  >
+                    <Plus className="w-4 h-4 text-[#F5DE9B]" />
+                    Bắt đầu tạo bài trình chiếu ({quickSelectedLessonIds.length} bài)
+                  </Button>
+                </section>
+              )
+            )}
+
+            <section className="sb-card p-5 space-y-3">
+              <h2 className="sb-h2">Bản nháp đã lưu</h2>
+              {decks.length ? (
+                <div className="divide-y divide-[#EFE3D2]">
+                  {decks.map((item) => {
+                    const tpl = resolveSlideTemplate(item);
+                    return (
+                      <div
+                        key={item.id}
+                        className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-1 last:pb-1"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <strong className="text-sm sm:text-base text-[#3D2C1E]">
+                              {item.title}
+                            </strong>
+                            <Badge variant="neutral">{tpl.name}</Badge>
+                          </div>
+                          <p className="text-xs text-[#7A6352] mt-0.5">
+                            {item.slides.length}/{item.slideCount} slide ·{' '}
+                            {new Date(item.updatedAt).toLocaleString('vi-VN')}
+                          </p>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void openDeck(item)}
+                          >
+                            Mở
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="text-[#A63434] hover:text-[#7A222E]"
+                            onClick={async () => {
+                              if (
+                                window.confirm(`Xóa bản nháp "${item.title}"?`)
+                              ) {
+                                await db.slideDecks.delete(item.id);
+                                await refresh();
+                              }
+                            }}
+                          >
+                            Xóa
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-sm text-[#7A6352]">
+                  Chưa có bản nháp PowerPoint nào được lưu trên trình duyệt.
+                </p>
+              )}
+            </section>
           </div>
-          {deck.slides[activeSlide].imageDataUrl && <img src={deck.slides[activeSlide].imageDataUrl} alt="Xem trước ảnh minh họa slide" className="mt-2 max-h-40 rounded-lg border bg-white object-contain p-1"/>}
-        </div></div>}
-        <div className="flex gap-2"><button className={buttonClass} onClick={() => { if (window.confirm('Sửa dàn ý sẽ xóa các slide đã tạo trong bản nháp này. Tiếp tục?')) { updateDeck({ outlineApproved: false, slides: [] }); setStage('outline'); } }}>Sửa dàn ý</button><button className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white" onClick={() => setStage('preview')}>Xem trước</button></div></>}
-      </section>}
-      {stage === 'preview' && <section className="space-y-4"><div className="flex flex-wrap gap-2"><button className={buttonClass} onClick={() => setStage('slides')}>Chỉnh sửa</button><button disabled={busy} className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white disabled:opacity-50" onClick={() => void exportDeck()}>{busy ? 'Đang xuất…' : 'Tải PowerPoint (.pptx)'}</button></div>{deck.slides.map((slide, index) => <div key={slide.id} className="aspect-video w-full overflow-hidden rounded-xl border bg-white p-[6%] shadow-sm"><div className="mb-5 h-2 w-20 rounded bg-blue-600"/><h2 className="text-[clamp(1.2rem,3vw,2.5rem)] font-bold">{slide.title}</h2><div className="mt-5 flex gap-6"><p className="flex-1 whitespace-pre-wrap text-[clamp(0.9rem,2vw,1.8rem)] leading-relaxed">{slide.body}</p>{slide.imageDataUrl && <img className="max-h-52 w-1/3 object-contain" src={slide.imageDataUrl} alt="Minh họa"/>}</div><p className="mt-3 text-right text-xs text-slate-500">{index + 1}/{deck.slides.length}</p></div>)}</section>}
-    </>}
-  </main>;
+        )}
+
+        {/* STAGES 1–4: ACTIVE DECK WORKSPACE */}
+        {deck && stage !== 'list' && (
+          <>
+            {/* Step Progress Pills */}
+            <div className="flex flex-wrap gap-2 text-xs sm:text-sm font-semibold">
+              {(['config', 'outline', 'slides', 'preview'] as const).map(
+                (step, index) => (
+                  <span
+                    key={step}
+                    className={`rounded-full px-3.5 py-1 border ${
+                      stage === step
+                        ? 'bg-[#5B4636] text-[#FFF9EE] border-[#5B4636]'
+                        : 'bg-[#F5E9D5] text-[#5B4636] border-[#DFCCB2]'
+                    }`}
+                  >
+                    {index + 1}.{' '}
+                    {['Thiết lập & Chọn mẫu', 'Dàn ý', 'Chỉnh sửa slide', 'Xem trước & Xuất'][
+                      index
+                    ]}
+                  </span>
+                )
+              )}
+            </div>
+
+            {/* STAGE 1: CONFIG & TEMPLATE GALLERY */}
+            {stage === 'config' && (
+              <section className="sb-card p-5 sm:p-6 space-y-6">
+                <div>
+                  <h2 className="sb-h2">Thiết lập bài trình chiếu</h2>
+                  <p className="text-xs sm:text-sm text-[#7A6352] mt-0.5">
+                    Nguồn: {lessons.map((lesson) => formatLessonLabel(lesson.number)).join(', ')}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                  <label className="sm:col-span-8 block space-y-1.5 text-sm font-semibold text-[#4A382B]">
+                    <span>Tên bài trình chiếu</span>
+                    <input
+                      className="sb-input"
+                      value={deck.title}
+                      onChange={(e) => updateDeck({ title: e.target.value })}
+                    />
+                  </label>
+
+                  <label className="sm:col-span-4 block space-y-1.5 text-sm font-semibold text-[#4A382B]">
+                    <span>Số slide</span>
+                    <input
+                      className="sb-input"
+                      type="number"
+                      min={3}
+                      max={15}
+                      value={deck.slideCount}
+                      onChange={(e) =>
+                        updateDeck({
+                          slideCount: Number(e.target.value),
+                          outline: [],
+                          outlineApproved: false,
+                          slides: [],
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+
+                {/* PowerPoint design templates */}
+                <div className="space-y-2.5">
+                  <p className="text-sm font-semibold text-[#4A382B]">
+                    Chọn chủ đề trình chiếu ({SLIDE_TEMPLATE_LIST.length} mẫu, dùng được với mọi bài học)
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    {SLIDE_TEMPLATE_LIST.map((tpl) => {
+                      const isSelected = activeSpec.id === tpl.id;
+                      return (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          data-testid={`ppt-template-${tpl.id}`}
+                          onClick={() => selectTemplate(tpl.id)}
+                          className={`group rounded-2xl border-2 p-3 text-left transition-all flex flex-col justify-between gap-2.5 ${
+                            isSelected
+                              ? 'border-[#5B4636] bg-[#F5E9D5]/80 ring-2 ring-[#C7A46A]/60 shadow-storybook'
+                              : 'border-[#E5D5BE] bg-[#FFFCF7] hover:border-[#C7A46A]'
+                          }`}
+                        >
+                          {/* Mini 16:9 Template Swatch */}
+                          <div
+                            style={{
+                              backgroundColor: `#${tpl.bgHex}`,
+                              borderColor: `#${tpl.borderHex}`,
+                            }}
+                            className="relative aspect-video w-full rounded-xl border overflow-hidden p-2.5 flex flex-col justify-between"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span
+                                style={{
+                                  backgroundColor: `#${tpl.accentHex}`,
+                                  color: `#${tpl.badgeTextHex}`,
+                                }}
+                                className="rounded-full px-2 py-0.5 text-[9px] font-bold"
+                              >
+                                16:9
+                              </span>
+                              <span
+                                style={{
+                                  backgroundColor: `#${tpl.accentSoftHex}`,
+                                }}
+                                className="h-3 w-3 rounded-full"
+                              />
+                            </div>
+                            <div
+                              style={{
+                                backgroundColor: `#${tpl.secondarySurfaceHex}`,
+                                borderColor: `#${tpl.borderHex}`,
+                              }}
+                              className="rounded-lg border px-2 py-1.5"
+                            >
+                              <div
+                                style={{ backgroundColor: `#${tpl.headingHex}` }}
+                                className="h-1.5 w-3/4 rounded mb-1 opacity-80"
+                              />
+                              <div
+                                style={{ backgroundColor: `#${tpl.mutedHex}` }}
+                                className="h-1 w-1/2 rounded opacity-60"
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="font-serif text-sm font-bold text-[#3D2C1E]">
+                                {tpl.name}
+                              </span>
+                              {isSelected && (
+                                <Check className="w-4 h-4 text-[#3B6E45] shrink-0" />
+                              )}
+                            </div>
+                            <p className="text-[11px] font-semibold text-[#9A7438] mt-0.5">
+                              {tpl.subtitle}
+                            </p>
+                            <p className="text-[11px] text-[#7A6352] mt-1 line-clamp-2 leading-snug">
+                              {tpl.description}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <label className="block max-w-sm space-y-1.5 text-sm font-semibold text-[#4A382B]">
+                  <span>Mã truy cập AI (nếu có)</span>
+                  <input
+                    type="password"
+                    className="sb-input"
+                    value={accessCode}
+                    onChange={(e) => {
+                      setAccessCode(e.target.value);
+                      setStoredAccessCode(e.target.value);
+                    }}
+                  />
+                </label>
+
+                <details className="rounded-xl border border-[#E5D5BE] bg-[#FFF9EE]/80 p-3.5 text-sm">
+                  <summary className="cursor-pointer font-semibold text-[#5B4636]">
+                    Xem nội dung nguồn gửi đến AI
+                  </summary>
+                  <div className="mt-2.5 space-y-2 max-h-56 overflow-y-auto">
+                    {sources.map((source) => (
+                      <div
+                        key={source.id}
+                        className="rounded-lg bg-[#FFFCF7] border border-[#EFE3D2] p-3"
+                      >
+                        <strong className="text-[#3D2C1E]">{source.title}</strong>
+                        <p className="mt-1 whitespace-pre-wrap text-xs text-[#5B4636]">
+                          {source.text}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+
+                <Button
+                  type="button"
+                  variant="default"
+                  size="lg"
+                  disabled={
+                    busy ||
+                    deck.slideCount < 3 ||
+                    deck.slideCount > 15 ||
+                    !deck.title.trim()
+                  }
+                  onClick={() => void request('outline')}
+                >
+                  {busy ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-4 h-4 text-[#F5DE9B]" />
+                  )}
+                  {busy ? 'Đang tạo…' : 'AI tạo dàn ý'}
+                </Button>
+              </section>
+            )}
+
+            {/* STAGE 2: OUTLINE REVIEW */}
+            {stage === 'outline' && (
+              <section className="sb-card p-5 sm:p-6 space-y-4">
+                <div>
+                  <h2 className="sb-h2">Duyệt dàn ý</h2>
+                  <p className="text-sm text-[#7A6352]">
+                    Kiểm tra hoặc điều chỉnh tiêu đề và mục đích từng slide trước khi AI soạn nội dung chi tiết.
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  {deck.outline.map((item, index) => (
+                    <div
+                      key={index}
+                      className="grid gap-3 rounded-xl border border-[#E5D5BE] bg-[#FFF9EE]/75 p-3.5 sm:grid-cols-[1fr_1fr_170px]"
+                    >
+                      <label className="text-xs sm:text-sm font-semibold text-[#4A382B]">
+                        <span>Tiêu đề</span>
+                        <input
+                          className="sb-input mt-1"
+                          value={item.title}
+                          onChange={(e) =>
+                            updateDeck({
+                              outline: deck.outline.map((entry, i) =>
+                                i === index
+                                  ? { ...entry, title: e.target.value }
+                                  : entry
+                              ),
+                              outlineApproved: false,
+                              slides: [],
+                            })
+                          }
+                        />
+                      </label>
+
+                      <label className="text-xs sm:text-sm font-semibold text-[#4A382B]">
+                        <span>Mục đích</span>
+                        <input
+                          className="sb-input mt-1"
+                          value={item.purpose}
+                          onChange={(e) =>
+                            updateDeck({
+                              outline: deck.outline.map((entry, i) =>
+                                i === index
+                                  ? { ...entry, purpose: e.target.value }
+                                  : entry
+                              ),
+                              outlineApproved: false,
+                              slides: [],
+                            })
+                          }
+                        />
+                      </label>
+
+                      <label className="text-xs sm:text-sm font-semibold text-[#4A382B]">
+                        <span>Bài nguồn</span>
+                        <select
+                          className="sb-input mt-1"
+                          value={item.sourceLessonId}
+                          onChange={(e) =>
+                            updateDeck({
+                              outline: deck.outline.map((entry, i) =>
+                                i === index
+                                  ? { ...entry, sourceLessonId: e.target.value }
+                                  : entry
+                              ),
+                              outlineApproved: false,
+                              slides: [],
+                            })
+                          }
+                        >
+                          {lessons.map((lesson) => (
+                            <option key={lesson.id} value={lesson.id}>
+                              {formatLessonLabel(lesson.number)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap gap-2.5 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setStage('config')}
+                  >
+                    Quay lại thiết lập
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="default"
+                    onClick={() => {
+                      updateDeck({ outlineApproved: true });
+                      setStage('slides');
+                    }}
+                  >
+                    <Check className="w-4 h-4 text-[#F5DE9B]" />
+                    Duyệt dàn ý
+                  </Button>
+                </div>
+              </section>
+            )}
+
+            {/* STAGE 3: SLIDE EDITOR (4 TEMPLATES + 6 LAYOUTS + REORDER/DUPLICATE + LIVE PREVIEW) */}
+            {stage === 'slides' && (
+              <section className="sb-card p-5 sm:p-6 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="sb-h2">Chỉnh sửa slide</h2>
+                    <p className="text-xs sm:text-sm text-[#7A6352]">
+                      Mẫu đang chọn: <strong>{activeSpec.name}</strong> · Có thể đổi mẫu, bố cục, sắp xếp hoặc nhân bản từng slide.
+                    </p>
+                  </div>
+
+                  {/* Quick Template Switcher */}
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-[#5B4636]">
+                      Mẫu:
+                    </span>
+                    <select
+                      aria-label="Đổi mẫu trình chiếu"
+                      value={activeSpec.id}
+                      onChange={(e) =>
+                        selectTemplate(e.target.value as SlideTemplateId)
+                      }
+                      className="h-9 rounded-xl border border-[#DECBB2] bg-[#FFF9EE] px-3 text-xs font-semibold text-[#3D2C1E]"
+                    >
+                      {SLIDE_TEMPLATE_LIST.map((tpl) => (
+                        <option key={tpl.id} value={tpl.id}>
+                          {tpl.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {!deck.slides.length ? (
+                  <div className="rounded-2xl border border-[#E5D5BE] bg-[#FFF9EE] p-6 space-y-3 text-center">
+                    <p className="text-sm text-[#5B4636]">
+                      Dàn ý đã được duyệt ({deck.outline.length} slide). Nhấn nút bên dưới để AI soạn nội dung và tự động vẽ hình minh họa riêng cho từng slide.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="default"
+                      size="lg"
+                      disabled={busy || !deck.outlineApproved}
+                      onClick={() => void request('content')}
+                    >
+                      {busy ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-4 h-4 text-[#F5DE9B]" />
+                      )}
+                      {busy ? 'Đang tạo…' : 'AI tạo nội dung slide'}
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    {/* Slide Tabs Strip */}
+                    <div className="flex flex-wrap gap-1.5">
+                      {deck.slides.map((slide, index) => (
+                        <button
+                          key={slide.id}
+                          type="button"
+                          onClick={() => setActiveSlide(index)}
+                          className={`rounded-xl px-3 py-1.5 text-xs sm:text-sm font-semibold border transition-colors ${
+                            index === activeSlide
+                              ? 'bg-[#5B4636] text-[#FFF9EE] border-[#5B4636]'
+                              : 'bg-[#FFFCF7] text-[#5B4636] border-[#DECBB2] hover:bg-[#F5E9D5]'
+                          }`}
+                        >
+                          Slide {index + 1}
+                        </button>
+                      ))}
+                    </div>
+
+                    {imageProgress && (
+                      <p
+                        role="status"
+                        className="flex items-center gap-2 rounded-xl border border-[#96C6DA] bg-[#B9DDEB]/45 p-3 text-xs sm:text-sm font-semibold text-[#234354]"
+                      >
+                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                        {imageProgress}
+                      </p>
+                    )}
+
+                    {currentSlide && (
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        {/* Left Column: Form Controls */}
+                        <div className="lg:col-span-6 space-y-4">
+                          {/* Reorder, Duplicate & Layout Bar */}
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5D5BE] bg-[#FFF9EE] p-2.5">
+                            <label className="flex items-center gap-2 text-xs font-semibold text-[#4A382B]">
+                              <LayoutTemplate className="w-4 h-4 text-[#9A7438]" />
+                              <span>Bố cục:</span>
+                              <select
+                                aria-label="Bố cục slide"
+                                value={inferSlideLayout(
+                                  currentSlide,
+                                  activeSlide,
+                                  deck.slides.length
+                                )}
+                                onChange={(e) =>
+                                  updateDeck({
+                                    slides: deck.slides.map((s, idx) =>
+                                      idx === activeSlide
+                                        ? {
+                                            ...s,
+                                            layout: e.target
+                                              .value as SlideLayoutId,
+                                          }
+                                        : s
+                                    ),
+                                  })
+                                }
+                                className="rounded-lg border border-[#DECBB2] bg-[#FFFCF7] px-2.5 py-1 text-xs font-semibold text-[#3D2C1E]"
+                              >
+                                {SLIDE_LAYOUT_IDS.map((layoutId) => (
+                                  <option key={layoutId} value={layoutId}>
+                                    {SLIDE_LAYOUT_LABELS[layoutId].label}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                title="Chuyển slide lên trước"
+                                disabled={activeSlide === 0}
+                                onClick={() =>
+                                  moveSlide(activeSlide, activeSlide - 1)
+                                }
+                                className="p-1.5 rounded-lg border border-[#DECBB2] bg-[#FFFCF7] text-[#5B4636] hover:bg-[#F5E9D5] disabled:opacity-40"
+                              >
+                                <ArrowUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                title="Chuyển slide xuống sau"
+                                disabled={
+                                  activeSlide === deck.slides.length - 1
+                                }
+                                onClick={() =>
+                                  moveSlide(activeSlide, activeSlide + 1)
+                                }
+                                className="p-1.5 rounded-lg border border-[#DECBB2] bg-[#FFFCF7] text-[#5B4636] hover:bg-[#F5E9D5] disabled:opacity-40"
+                              >
+                                <ArrowDown className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                title="Nhân bản slide này"
+                                onClick={() => duplicateSlideAt(activeSlide)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#DECBB2] bg-[#FFFCF7] px-2 py-1 text-xs font-semibold text-[#5B4636] hover:bg-[#F5E9D5]"
+                              >
+                                <Copy className="w-3.5 h-3.5" />
+                                Nhân bản
+                              </button>
+                              <button
+                                type="button"
+                                title="Xóa slide này"
+                                disabled={deck.slides.length <= 1}
+                                onClick={() => deleteSlideAt(activeSlide)}
+                                className="p-1.5 rounded-lg border border-[#DDA8B1] bg-[#FFFCF7] text-[#A63434] hover:bg-[#EFCBD1]/45 disabled:opacity-40"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <label className="block space-y-1 text-sm font-semibold text-[#4A382B]">
+                            <span>Tiêu đề</span>
+                            <input
+                              className="sb-input"
+                              maxLength={100}
+                              value={currentSlide.title}
+                              onChange={(e) =>
+                                updateDeck({
+                                  slides: deck.slides.map((slide, index) =>
+                                    index === activeSlide
+                                      ? { ...slide, title: e.target.value }
+                                      : slide
+                                  ),
+                                })
+                              }
+                            />
+                          </label>
+
+                          <label className="block space-y-1 text-sm font-semibold text-[#4A382B]">
+                            <span>Nội dung</span>
+                            <textarea
+                              className="sb-input"
+                              rows={5}
+                              maxLength={350}
+                              value={currentSlide.body}
+                              onChange={(e) =>
+                                updateDeck({
+                                  slides: deck.slides.map((slide, index) =>
+                                    index === activeSlide
+                                      ? { ...slide, body: e.target.value }
+                                      : slide
+                                  ),
+                                })
+                              }
+                            />
+                          </label>
+                          <p className="text-xs text-[#7A6352]">
+                            {currentSlide.body.length}/350 ký tự.
+                          </p>
+
+                          {/* Illustration Controls */}
+                          <div className="space-y-2.5 rounded-xl border border-[#E5D5BE] bg-[#FFF9EE] p-3.5">
+                            <p className="text-xs font-bold uppercase tracking-wide text-[#5B4636]">
+                              Hình minh họa slide
+                            </p>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Button
+                                type="button"
+                                variant="pastelBlue"
+                                size="sm"
+                                disabled={imageBusy || busy}
+                                onClick={() =>
+                                  void generateImagesForSlides(
+                                    [currentSlide],
+                                    deck
+                                  )
+                                }
+                              >
+                                <Sparkles className="w-3.5 h-3.5" />
+                                {imageBusy
+                                  ? 'Đang vẽ…'
+                                  : currentSlide.imageDataUrl
+                                    ? 'AI vẽ lại ảnh slide này'
+                                    : 'AI vẽ ảnh slide này'}
+                              </Button>
+
+                              {deck.slides.some((s) => !s.imageDataUrl) && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={imageBusy || busy}
+                                  onClick={() =>
+                                    void generateImagesForSlides(
+                                      deck.slides.filter((s) => !s.imageDataUrl),
+                                      deck
+                                    )
+                                  }
+                                >
+                                  AI vẽ cho tất cả slide trống
+                                </Button>
+                              )}
+
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => uploadImgRef.current?.click()}
+                              >
+                                <Upload className="w-3.5 h-3.5" />
+                                Tải ảnh riêng
+                              </Button>
+
+                              {currentSlide.imageDataUrl && (
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  className="text-[#A63434]"
+                                  onClick={() =>
+                                    updateDeck({
+                                      slides: deck.slides.map((slide, index) =>
+                                        index === activeSlide
+                                          ? { ...slide, imageDataUrl: '' }
+                                          : slide
+                                      ),
+                                    })
+                                  }
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                  Bỏ ảnh
+                                </Button>
+                              )}
+
+                              <input
+                                ref={uploadImgRef}
+                                hidden
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp,image/svg+xml"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  const reader = new FileReader();
+                                  reader.onload = () => {
+                                    const dataUrl = String(reader.result || '');
+                                    if (dataUrl) {
+                                      updateDeck({
+                                        slides: deck.slides.map((s, idx) =>
+                                          idx === activeSlide
+                                            ? { ...s, imageDataUrl: dataUrl }
+                                            : s
+                                        ),
+                                      });
+                                    }
+                                  };
+                                  reader.readAsDataURL(file);
+                                  e.target.value = '';
+                                }}
+                              />
+                            </div>
+
+                            {lessons.some((l) => l.imageDataUrl) && (
+                              <div className="flex flex-wrap items-center gap-2 pt-1">
+                                <ImageIcon className="w-3.5 h-3.5 text-[#9A7438]" />
+                                <span className="text-xs text-[#7A6352]">
+                                  Hoặc dùng ảnh bài học:
+                                </span>
+                                {lessons
+                                  .filter((l) => l.imageDataUrl)
+                                  .map((lesson) => (
+                                    <button
+                                      key={lesson.id}
+                                      type="button"
+                                      onClick={() =>
+                                        updateDeck({
+                                          slides: deck.slides.map((s, idx) =>
+                                            idx === activeSlide
+                                              ? {
+                                                  ...s,
+                                                  imageDataUrl:
+                                                    lesson.imageDataUrl,
+                                                }
+                                              : s
+                                          ),
+                                        })
+                                      }
+                                      className="rounded-lg border border-[#DECBB2] bg-[#FFFCF7] px-2 py-1 text-xs font-semibold text-[#5B4636] hover:bg-[#F5E9D5]"
+                                    >
+                                      Ảnh bài {lesson.number}
+                                    </button>
+                                  ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <p className="rounded-xl border border-[#EFE3D2] bg-[#FFF9EE] p-3 text-xs text-[#5B4636]">
+                            <strong className="text-[#3D2C1E]">Nguồn đối chiếu:</strong>{' '}
+                            {
+                              lessons.find(
+                                (lesson) =>
+                                  lesson.id === currentSlide.sourceLessonId
+                              )?.title
+                            }{' '}
+                            · &ldquo;{currentSlide.sourceExcerpt}&rdquo;
+                          </p>
+                        </div>
+
+                        {/* Right Column: Live 16:9 WYSIWYG Preview */}
+                        <div className="lg:col-span-6 space-y-2 lg:sticky lg:top-20">
+                          <p className="text-xs font-bold uppercase tracking-wider text-[#7A6352]">
+                            Xem trước trực tiếp Slide {activeSlide + 1} ({activeSpec.name})
+                          </p>
+                          <SlideCanvasPreview
+                            slide={currentSlide}
+                            index={activeSlide}
+                            total={deck.slides.length}
+                            spec={activeSpec}
+                            deckTitle={deck.title}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#EFE3D2]">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              'Sửa dàn ý sẽ xóa các slide đã tạo trong bản nháp này. Tiếp tục?'
+                            )
+                          ) {
+                            updateDeck({ outlineApproved: false, slides: [] });
+                            setStage('outline');
+                          }
+                        }}
+                      >
+                        Sửa dàn ý
+                      </Button>
+
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="gold"
+                          onClick={() => setStage('preview')}
+                        >
+                          <Eye className="w-4 h-4" />
+                          Xem trước
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="default"
+                          disabled={busy}
+                          onClick={() => void exportDeck()}
+                        >
+                          <Download className="w-4 h-4 text-[#F5DE9B]" />
+                          {busy ? 'Đang xuất…' : 'Tải PowerPoint (.pptx)'}
+                        </Button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </section>
+            )}
+
+            {/* STAGE 4: FULL DECK 16:9 PREVIEW & EXPORT */}
+            {stage === 'preview' && (
+              <section className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 sb-card p-4">
+                  <div className="flex items-center gap-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setStage('slides')}
+                    >
+                      Chỉnh sửa
+                    </Button>
+                    <span className="text-xs sm:text-sm font-medium text-[#5B4636]">
+                      Mẫu: <strong>{activeSpec.name}</strong> · {deck.slides.length} slide (16:9)
+                    </span>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="default"
+                    size="lg"
+                    disabled={busy}
+                    onClick={() => void exportDeck()}
+                  >
+                    <Download className="w-4 h-4 text-[#F5DE9B]" />
+                    {busy ? 'Đang xuất…' : 'Tải PowerPoint (.pptx)'}
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {deck.slides.map((slide, index) => (
+                    <SlideCanvasPreview
+                      key={slide.id}
+                      slide={slide}
+                      index={index}
+                      total={deck.slides.length}
+                      spec={activeSpec}
+                      deckTitle={deck.title}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
 };

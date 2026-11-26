@@ -28,7 +28,7 @@ const SlidesPage = lazy(() => import('@/features/slides/SlidesPage').then((m) =>
 const GamePresentationPage = lazy(() => import('@/features/game-player/GamePresentationPage').then((m) => ({ default: m.GamePresentationPage })));
 const ImportExportModal = lazy(() => import('@/features/import-export/ImportExportModal').then((m) => ({ default: m.ImportExportModal })));
 const LessonAiQuizPage = lazy(() => import('@/features/lessons/LessonAiQuizPage').then((m) => ({ default: m.LessonAiQuizPage })));
-const LoadingView = () => <div role="status" className="p-8 text-center text-slate-600">Đang mở…</div>;
+const LoadingView = () => <div role="status" className="p-8 text-center text-sm font-medium text-[#7A6352]">Đang mở…</div>;
 
 class ViewErrorBoundary extends React.Component<
   { children: React.ReactNode; onReset?: () => void },
@@ -44,16 +44,16 @@ class ViewErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="mx-auto my-12 max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm space-y-3">
-          <h2 className="text-lg font-bold text-slate-900">Không tải được màn hình</h2>
-          <p className="text-sm text-slate-600">
+        <div className="mx-auto my-12 max-w-md rounded-2xl border border-[#E5D5BE] bg-[#FFFCF7] p-6 text-center shadow-storybook space-y-3">
+          <h2 className="font-serif text-lg font-bold text-[#3D2C1E]">Không tải được màn hình</h2>
+          <p className="text-sm text-[#5B4636]">
             Phiên bản ứng dụng vừa được cập nhật. Vui lòng tải lại trang (dữ liệu của bạn vẫn an toàn).
           </p>
           <div className="flex justify-center gap-2">
             {this.props.onReset && (
               <button
                 type="button"
-                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-[#DECBB2] bg-[#FFFCF7] px-4 py-2 text-sm font-semibold text-[#5B4636] hover:bg-[#F5E9D5]"
                 onClick={() => {
                   this.setState({ hasError: false });
                   this.props.onReset?.();
@@ -64,7 +64,7 @@ class ViewErrorBoundary extends React.Component<
             )}
             <button
               type="button"
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+              className="rounded-xl bg-[#5B4636] px-4 py-2 text-sm font-semibold text-[#FFF9EE] hover:bg-[#463528]"
               onClick={() => window.location.reload()}
             >
               Tải lại trang
@@ -258,7 +258,7 @@ export const App: React.FC = () => {
         {toastMessage && (
           <div
             role="status"
-            className="fixed bottom-5 right-5 z-50 rounded-xl border border-emerald-200 bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
+            className="fixed bottom-5 right-5 z-50 rounded-xl border border-[#A9C295] bg-[#3B6E45] px-4 py-2.5 text-sm font-semibold text-[#FFF9EE] shadow-storybook-lg"
           >
             {toastMessage}
           </div>
@@ -315,14 +315,13 @@ export const App: React.FC = () => {
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 rounded-xl border border-emerald-200 bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
+          className="fixed bottom-5 right-5 z-50 rounded-xl border border-[#A9C295] bg-[#3B6E45] px-4 py-2.5 text-sm font-semibold text-[#FFF9EE] shadow-storybook-lg"
         >
           {toastMessage}
         </div>
       )}
 
       {activeTab === 'home' && (
-        <>
         <DashboardPage
           quizzes={quizzes}
           isLoading={isLoading}
@@ -331,7 +330,8 @@ export const App: React.FC = () => {
           onCreateLesson={() => { setCreateLessonRequest((n) => n + 1); setActiveTab('lessons'); }}
           onOpenLessons={() => setActiveTab('lessons')}
           onOpenAiWizard={handleOpenAiWizard}
-          onOpenGamesHub={handleChooseGameMode}
+          onOpenSlides={(lessons = []) => { setSourceLessons(lessons); setView('slides'); }}
+          onGenerateQuestionsFromLesson={(lesson) => { setSourceLessons([lesson]); setView('lesson-ai'); }}
           onOpenAllQuizzes={() => setActiveTab('quizzes')}
           onPlayQuiz={handleOpenPlaySetup}
           onChooseGameMode={handleChooseGameMode}
@@ -347,13 +347,11 @@ export const App: React.FC = () => {
           onResumeSavedSession={handleResumeSavedSession}
           onDiscardSavedSession={handleDiscardSavedSession}
         />
-        </>
       )}
 
       {activeTab === 'lessons' && <Suspense fallback={<LoadingView />}><LessonsPage createRequest={createLessonRequest} onCreateHandled={() => setCreateLessonRequest(0)} onGenerateQuestions={(lessons) => { setSourceLessons(lessons); setView('lesson-ai'); }} onOpenSlides={(lessons) => { setSourceLessons(lessons); setView('slides'); }} /></Suspense>}
 
       {activeTab === 'quizzes' && (
-        <>
         <Suspense fallback={<LoadingView />}><QuizzesPage
           quizzes={quizzes}
           categories={categories}
@@ -377,7 +375,6 @@ export const App: React.FC = () => {
           onExportExcel={handleExportExcel}
           onExportJson={handleExportJson}
         /></Suspense>
-        </>
       )}
 
       {activeTab === 'games' && (
@@ -395,7 +392,7 @@ export const App: React.FC = () => {
         /></Suspense>
       )}
 
-      {/* Quick Pre-Game Setup Modal (from QuizCard "Chơi ngay") */}
+      {/* Quick Pre-Game Setup Modal */}
       <GameSetupModal
         open={setupQuiz !== null}
         quiz={setupQuiz}
@@ -410,7 +407,7 @@ export const App: React.FC = () => {
         }}
       />
 
-      {/* Import Excel / JSON Modal (from Bộ câu hỏi page) */}
+      {/* Import Excel / JSON Modal */}
       {showImportModal && <Suspense fallback={<LoadingView />}><ImportExportModal
         open={showImportModal}
         onClose={() => setShowImportModal(false)}

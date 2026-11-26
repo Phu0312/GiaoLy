@@ -1,16 +1,18 @@
 import React from 'react';
 import {
-  Plus,
-  Search,
-  RotateCcw,
-  FileSpreadsheet,
   BookOpen,
+  FileSpreadsheet,
+  MoreHorizontal,
+  Plus,
+  RotateCcw,
+  Search,
   Sparkles,
 } from 'lucide-react';
 import { Quiz } from '@/types/quiz';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
+import { PopoverMenu } from '@/components/ui/popover-menu';
 import { QuizCard } from '@/features/quiz-management/QuizCard';
 
 interface QuizzesPageProps {
@@ -71,40 +73,57 @@ export const QuizzesPage: React.FC<QuizzesPageProps> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5D5BE] pb-5">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Bộ câu hỏi giáo lý
-            </h1>
+            <h1 className="sb-h1">Bộ câu hỏi giáo lý</h1>
             <Badge variant="neutral">{filteredQuizzes.length} bộ</Badge>
           </div>
-          <p className="mt-1 text-sm text-slate-500">
-            Quản lý, tìm kiếm, chỉnh sửa hoặc nhập/xuất các bộ câu hỏi của bạn.
+          <p className="mt-1 text-sm text-[#7A6352]">
+            Quản lý, tìm kiếm, chỉnh sửa và mở đố vui ABCD cho thiếu nhi.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onRestoreSamples}
-            title="Khôi phục 3 bộ câu hỏi mẫu"
+          <PopoverMenu
+            align="right"
+            menuClassName="w-56 p-2"
+            trigger={
+              <Button type="button" variant="outline" size="sm">
+                <MoreHorizontal className="w-4 h-4" />
+                Tiện ích thêm
+              </Button>
+            }
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Khôi phục mẫu
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            data-testid="open-import-modal-btn"
-            onClick={onOpenImportModal}
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
-            Nhập Excel / JSON
-          </Button>
+            {(close) => (
+              <div className="space-y-1 text-xs font-semibold text-[#4A382B]">
+                <button
+                  type="button"
+                  data-testid="open-import-modal-btn"
+                  onClick={() => {
+                    close();
+                    onOpenImportModal();
+                  }}
+                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-[#F5E9D5] text-left"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-[#3B6E45]" />
+                  Nhập Excel / JSON
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    close();
+                    onRestoreSamples();
+                  }}
+                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-[#F5E9D5] text-left"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-[#9A7438]" />
+                  Khôi phục 3 bộ mẫu
+                </button>
+              </div>
+            )}
+          </PopoverMenu>
+
           <Button
             type="button"
             variant="pastelBlue"
@@ -113,10 +132,15 @@ export const QuizzesPage: React.FC<QuizzesPageProps> = ({
             onClick={onOpenAiWizard}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            Chọn bài để tạo câu hỏi AI
+            Tạo câu hỏi bằng AI
           </Button>
-          <Button type="button" variant="default" size="default" onClick={onCreateNew}>
-            <Plus className="w-4 h-4" />
+          <Button
+            type="button"
+            variant="default"
+            size="default"
+            onClick={onCreateNew}
+          >
+            <Plus className="w-4 h-4 text-[#F5DE9B]" />
             Tạo bộ câu hỏi mới
           </Button>
         </div>
@@ -125,14 +149,14 @@ export const QuizzesPage: React.FC<QuizzesPageProps> = ({
       {/* Single-Row Clean Filter Toolbar */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#9A8573] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Tìm kiếm bộ câu hỏi theo tên hoặc chủ đề..."
             aria-label="Tìm kiếm bộ câu hỏi"
-            className="w-full h-10 rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+            className="sb-input h-10 pl-10"
           />
         </div>
 
@@ -140,7 +164,7 @@ export const QuizzesPage: React.FC<QuizzesPageProps> = ({
           value={selectedCategory}
           onChange={(e) => onCategoryChange(e.target.value)}
           aria-label="Lọc theo chủ đề"
-          className="h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 sm:w-64"
+          className="sb-input h-10 sm:w-64 font-medium"
         >
           <option value="Tất cả">Tất cả chủ đề ({quizzes.length})</option>
           {categories.map((cat) => (
@@ -157,7 +181,7 @@ export const QuizzesPage: React.FC<QuizzesPageProps> = ({
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-64 rounded-xl border border-slate-200 bg-white p-4 animate-pulse"
+              className="h-60 rounded-2xl border border-[#E5D5BE] bg-[#FFFCF7] p-4 animate-pulse"
             />
           ))}
         </div>

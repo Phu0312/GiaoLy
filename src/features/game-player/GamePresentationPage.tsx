@@ -20,27 +20,69 @@ import { audioManager } from '@/services/audioManager';
 import { LITURGICAL_SEASONS } from '@/utils/themes';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { LittleAngelMascot } from '@/components/FaithDecorations';
+import {
+  FaithBackgroundDecorations,
+  LittleAngelMascot,
+} from '@/components/FaithDecorations';
 import { CatechistControlBar } from '@/features/presentation/CatechistControlBar';
 import { CompletionScreen } from './CompletionScreen';
 import { AngelMascotWidget } from '@/features/angel-mascot/AngelMascotWidget';
 
 // Historical sessions keep their original renderer. New sessions only load ABCD.
-const MysteryTilesGameView = React.lazy(() => import('@/features/mystery-tiles/MysteryTilesGameView').then((m) => ({ default: m.MysteryTilesGameView })));
-const LuckyWheelGameView = React.lazy(() => import('@/features/lucky-wheel/LuckyWheelGameView').then((m) => ({ default: m.LuckyWheelGameView })));
-const MountSinaiGameView = React.lazy(() => import('@/features/mount-sinai/MountSinaiGameView').then((m) => ({ default: m.MountSinaiGameView })));
-const SurpriseGiftModal = React.lazy(() => import('@/features/surprise-gifts/SurpriseGiftModal').then((m) => ({ default: m.SurpriseGiftModal })));
+const MysteryTilesGameView = React.lazy(() =>
+  import('@/features/mystery-tiles/MysteryTilesGameView').then((m) => ({
+    default: m.MysteryTilesGameView,
+  }))
+);
+const LuckyWheelGameView = React.lazy(() =>
+  import('@/features/lucky-wheel/LuckyWheelGameView').then((m) => ({
+    default: m.LuckyWheelGameView,
+  }))
+);
+const MountSinaiGameView = React.lazy(() =>
+  import('@/features/mount-sinai/MountSinaiGameView').then((m) => ({
+    default: m.MountSinaiGameView,
+  }))
+);
+const SurpriseGiftModal = React.lazy(() =>
+  import('@/features/surprise-gifts/SurpriseGiftModal').then((m) => ({
+    default: m.SurpriseGiftModal,
+  }))
+);
 
 interface GamePresentationPageProps {
   onExitToDashboard: () => void;
   onChooseOtherQuiz: () => void;
 }
 
-const OPTION_BADGE_COLORS: Record<OptionKey, string> = {
-  A: 'bg-blue-600 text-white',
-  B: 'bg-rose-600 text-white',
-  C: 'bg-amber-500 text-white',
-  D: 'bg-violet-600 text-white',
+const OPTION_CARD_THEMES: Record<
+  OptionKey,
+  { idle: string; selected: string; badge: string; text: string }
+> = {
+  A: {
+    idle: 'bg-[#B9DDEB]/75 border-[#82B6CC] hover:bg-[#B9DDEB] hover:border-[#5D96AF]',
+    selected: 'bg-[#B9DDEB] border-[#2C5E73] ring-2 ring-[#82B6CC]',
+    badge: 'bg-[#2C5E73] text-[#FFF9EE]',
+    text: 'text-[#1D3542]',
+  },
+  B: {
+    idle: 'bg-[#EFCBD1]/75 border-[#D69CA6] hover:bg-[#EFCBD1] hover:border-[#B6707D]',
+    selected: 'bg-[#EFCBD1] border-[#8C3D4B] ring-2 ring-[#D69CA6]',
+    badge: 'bg-[#8C3D4B] text-[#FFF9EE]',
+    text: 'text-[#421C23]',
+  },
+  C: {
+    idle: 'bg-[#F5DE9B]/80 border-[#D9BA62] hover:bg-[#F5DE9B] hover:border-[#B89335]',
+    selected: 'bg-[#F5DE9B] border-[#876016] ring-2 ring-[#D9BA62]',
+    badge: 'bg-[#876016] text-[#FFF9EE]',
+    text: 'text-[#3F2C0A]',
+  },
+  D: {
+    idle: 'bg-[#C7D9B7]/80 border-[#99B882] hover:bg-[#C7D9B7] hover:border-[#6F9456]',
+    selected: 'bg-[#C7D9B7] border-[#365E30] ring-2 ring-[#99B882]',
+    badge: 'bg-[#365E30] text-[#FFF9EE]',
+    text: 'text-[#1E361B]',
+  },
 };
 
 const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
@@ -51,14 +93,14 @@ function getFluidQuestionStyle(
 ): React.CSSProperties {
   const len = text.length;
   if (hasImage) {
-    if (len > 150) return { fontSize: 'clamp(1rem, 1.7vw, 1.25rem)', lineHeight: 1.35 };
-    if (len > 90) return { fontSize: 'clamp(1.1rem, 2vw, 1.5rem)', lineHeight: 1.35 };
-    return { fontSize: 'clamp(1.25rem, 2.3vw, 1.85rem)', lineHeight: 1.3 };
+    if (len > 150) return { fontSize: 'clamp(1.05rem, 1.8vw, 1.35rem)', lineHeight: 1.35 };
+    if (len > 90) return { fontSize: 'clamp(1.15rem, 2.1vw, 1.6rem)', lineHeight: 1.35 };
+    return { fontSize: 'clamp(1.3rem, 2.4vw, 1.95rem)', lineHeight: 1.3 };
   }
-  if (len > 200) return { fontSize: 'clamp(1.05rem, 1.8vw, 1.4rem)', lineHeight: 1.35 };
-  if (len > 130) return { fontSize: 'clamp(1.2rem, 2.1vw, 1.65rem)', lineHeight: 1.35 };
-  if (len > 75) return { fontSize: 'clamp(1.35rem, 2.5vw, 2rem)', lineHeight: 1.3 };
-  return { fontSize: 'clamp(1.5rem, 2.9vw, 2.35rem)', lineHeight: 1.28 };
+  if (len > 200) return { fontSize: 'clamp(1.1rem, 1.9vw, 1.5rem)', lineHeight: 1.35 };
+  if (len > 130) return { fontSize: 'clamp(1.25rem, 2.2vw, 1.75rem)', lineHeight: 1.35 };
+  if (len > 75) return { fontSize: 'clamp(1.4rem, 2.6vw, 2.15rem)', lineHeight: 1.3 };
+  return { fontSize: 'clamp(1.55rem, 3vw, 2.5rem)', lineHeight: 1.28 };
 }
 
 function getFluidOptionStyle(
@@ -70,10 +112,10 @@ function getFluidOptionStyle(
     options.C.length,
     options.D.length
   );
-  if (maxLen > 100) return { fontSize: 'clamp(0.85rem, 1.25vw, 1rem)', lineHeight: 1.25 };
-  if (maxLen > 65) return { fontSize: 'clamp(0.95rem, 1.45vw, 1.15rem)', lineHeight: 1.3 };
-  if (maxLen > 35) return { fontSize: 'clamp(1.05rem, 1.7vw, 1.35rem)', lineHeight: 1.3 };
-  return { fontSize: 'clamp(1.15rem, 1.95vw, 1.55rem)', lineHeight: 1.3 };
+  if (maxLen > 100) return { fontSize: 'clamp(0.9rem, 1.3vw, 1.05rem)', lineHeight: 1.25 };
+  if (maxLen > 65) return { fontSize: 'clamp(1rem, 1.5vw, 1.2rem)', lineHeight: 1.3 };
+  if (maxLen > 35) return { fontSize: 'clamp(1.1rem, 1.75vw, 1.4rem)', lineHeight: 1.3 };
+  return { fontSize: 'clamp(1.2rem, 2.05vw, 1.6rem)', lineHeight: 1.3 };
 }
 
 export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
@@ -127,12 +169,22 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
   const stageBgClass =
     settings.liturgicalSeason && settings.liturgicalSeason !== 'default'
       ? `bg-gradient-to-b ${liturgicalInfo.bgGradient}`
-      : 'bg-[#F3F5F8]';
+      : 'bg-gradient-to-b from-[#FFF6E5] via-[#FFF9EE] to-[#F5E9D5]';
 
   const totalQuestions = playableQuestions.length;
   const currentQuestion = playableQuestions[currentIndex];
   const hasTimer = settings.timePerQuestion > 0;
   const isRevealed = phase === 'answer_revealed';
+
+  useEffect(() => {
+    return () => {
+      try {
+        confetti.reset();
+      } catch {
+        // Ignore in headless tests
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (settings.bgmEnabled && phase !== 'completed' && phase !== 'idle') {
@@ -189,12 +241,12 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
 
   if (totalQuestions === 0 || !currentQuestion) {
     return (
-      <div className="h-dvh w-screen overflow-hidden bg-[#F8F7F4] flex flex-col items-center justify-center p-6 text-center">
+      <div className="h-dvh w-screen overflow-hidden bg-[#FFF9EE] flex flex-col items-center justify-center p-6 text-center">
         <LittleAngelMascot className="w-16 h-16 mb-3" mood="thinking" />
-        <h2 className="text-xl font-bold text-slate-900 mb-2">
+        <h2 className="font-serif text-xl font-bold text-[#3D2C1E] mb-2">
           Bộ câu hỏi này hiện chưa có câu hỏi nào
         </h2>
-        <p className="text-sm text-slate-600 max-w-md mb-5">
+        <p className="text-sm text-[#5B4636] max-w-md mb-5">
           Vui lòng thêm câu hỏi vào bộ câu hỏi trước khi bắt đầu trình chiếu cho các em thiếu nhi.
         </p>
         <Button
@@ -228,15 +280,17 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
     <div
       data-testid="game-presentation-root"
       data-liturgical-season={settings.liturgicalSeason || 'default'}
-      className={`h-dvh max-h-dvh w-screen overflow-hidden flex flex-col select-none ${stageBgClass} ${
+      className={`relative h-dvh max-h-dvh w-screen overflow-hidden flex flex-col select-none ${stageBgClass} ${
         settings.reduceMotion ? 'reduce-motion' : ''
       }`}
     >
-      {/* 1. SLIM, UNCLUTTERED TOP BAR (h-14 shrink-0) */}
-      <header className="relative z-20 h-14 shrink-0 border-b border-slate-200 bg-white/95 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3">
-        {/* Left: Quiz Title & Season Badge */}
-        <div className="flex items-center gap-2 min-w-0 max-w-[38%]">
-          <h1 className="truncate text-sm sm:text-base font-bold text-slate-900">
+      {/* Gentle outer clouds & stars backdrop (never overlaps question/answers) */}
+      <FaithBackgroundDecorations />
+
+      {/* 1. TOP BAR: Quiz Title, Question Counter & Timer */}
+      <header className="relative z-20 h-14 shrink-0 border-b border-[#E5D5BE] bg-[#FFFCF7]/95 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0 max-w-[40%]">
+          <h1 className="truncate font-serif text-sm sm:text-base font-bold text-[#3D2C1E]">
             {quizTitle}
           </h1>
           <Badge variant="neutral" className="hidden md:inline-flex shrink-0">
@@ -254,7 +308,7 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
             )}
         </div>
 
-        {/* Center: Clean Progress Bar + Optional 2-Team Scoreboard */}
+        {/* Center: Question Counter + Progress */}
         {phase !== 'completed' && (
           <div className="flex items-center gap-4">
             {settings.playMode === 'two-teams' && (
@@ -263,8 +317,8 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
                   onClick={() => setActiveTeam('A')}
                   className={`cursor-pointer flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold ${
                     activeTeam === 'A'
-                      ? 'border-blue-600 bg-blue-50 text-blue-900'
-                      : 'border-slate-200 bg-white text-slate-600'
+                      ? 'border-[#2C5E73] bg-[#B9DDEB]/60 text-[#1D3542]'
+                      : 'border-[#DECBB2] bg-[#FFFCF7] text-[#5B4636]'
                   }`}
                 >
                   <span>
@@ -296,8 +350,8 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
                   onClick={() => setActiveTeam('B')}
                   className={`cursor-pointer flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold ${
                     activeTeam === 'B'
-                      ? 'border-rose-500 bg-rose-50 text-rose-900'
-                      : 'border-slate-200 bg-white text-slate-600'
+                      ? 'border-[#8C3D4B] bg-[#EFCBD1]/65 text-[#421C23]'
+                      : 'border-[#DECBB2] bg-[#FFFCF7] text-[#5B4636]'
                   }`}
                 >
                   <span>
@@ -328,15 +382,15 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
             )}
 
             <div className="flex flex-col items-center w-36 sm:w-52">
-              <div className="flex items-center justify-between w-full text-xs font-semibold text-slate-600 mb-1">
+              <div className="flex items-center justify-between w-full text-xs font-semibold text-[#5B4636] mb-1">
                 <span>
-                  Câu <strong className="text-slate-900">{currentIndex + 1}</strong>/{totalQuestions}
+                  Câu <strong className="text-[#3D2C1E]">{currentIndex + 1}</strong>/{totalQuestions}
                 </span>
-                <span className="text-blue-600">{progressPercent}%</span>
+                <span className="text-[#9A7438]">{progressPercent}%</span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAD8BA]">
                 <div
-                  className="h-full rounded-full bg-blue-600 transition-all duration-300"
+                  className="h-full rounded-full bg-[#C7A46A] transition-all duration-300"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
@@ -344,34 +398,33 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
           </div>
         )}
 
-        {/* Right: Clickable Timer Pill & Compact Fullscreen Trigger */}
+        {/* Right: Timer Pill & Fullscreen */}
         <div className="flex items-center gap-2 shrink-0">
-          {phase !== 'completed' && (
-            hasTimer ? (
+          {phase !== 'completed' &&
+            (hasTimer ? (
               <button
                 type="button"
                 onClick={toggleTimer}
                 title="Bắt đầu / Tạm dừng đồng hồ (Space)"
-                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1 text-sm font-bold tabular-nums transition-colors ${
+                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1 text-sm font-bold tabular-nums transition-colors ${
                   isTimeout
-                    ? 'border-rose-300 bg-rose-50 text-rose-700'
+                    ? 'border-[#DDA8B1] bg-[#EFCBD1]/70 text-[#7A222E]'
                     : remainingTime <= 5 && isTimerRunning
-                      ? 'border-amber-300 bg-amber-50 text-amber-800'
-                      : 'border-slate-200 bg-slate-50 text-slate-900 hover:bg-slate-100'
+                      ? 'border-[#DFC06B] bg-[#F5DE9B] text-[#5C4112]'
+                      : 'border-[#DECBB2] bg-[#F5E9D5]/85 text-[#3D2C1E] hover:bg-[#F5E9D5]'
                 }`}
               >
-                <Clock className="w-4 h-4" />
+                <Clock className="w-4 h-4 text-[#9A7438]" />
                 <span>{remainingTime}s</span>
                 {!isTimerRunning && !isTimeout && !isRevealed && (
-                  <span className="text-[10px] font-semibold text-slate-500">
+                  <span className="text-[10px] font-semibold text-[#7A6352]">
                     (Dừng)
                   </span>
                 )}
               </button>
             ) : (
-              <Badge variant="success">Tự do</Badge>
-            )
-          )}
+              <Badge variant="success">Không giới hạn giờ</Badge>
+            ))}
 
           {!isFullscreen && (
             <button
@@ -379,7 +432,7 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
               onClick={toggleFullscreen}
               title="Toàn màn hình (F)"
               aria-label="Toàn màn hình"
-              className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              className="hidden sm:inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#DECBB2] bg-[#FFFCF7] text-[#5B4636] hover:bg-[#F5E9D5]"
             >
               <Maximize2 className="w-3.5 h-3.5" />
             </button>
@@ -387,7 +440,7 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
         </div>
 
         {fullscreenError && (
-          <div className="absolute top-14 right-4 z-50 flex items-center gap-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-semibold text-amber-900 shadow">
+          <div className="absolute top-14 right-4 z-50 flex items-center gap-2 rounded-lg bg-[#F5DE9B] border border-[#DFC06B] px-3 py-1.5 text-xs font-semibold text-[#5C4112] shadow">
             <span>{fullscreenError}</span>
             <button type="button" onClick={clearError} className="underline">
               Đóng
@@ -397,221 +450,240 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
       </header>
 
       {/* 2. MAIN CENTER STAGE */}
-      <React.Suspense fallback={<div role="status" className="p-8 text-center">Đang mở phiên chơi…</div>}>{phase === 'completed' ? (
-        <CompletionScreen
-          quizTitle={quizTitle}
-          quizCategory={quizCategory}
-          totalQuestions={totalQuestions}
-          settings={settings}
-          teamAScore={teamAScore}
-          teamBScore={teamBScore}
-          onReplay={(opts) => replayGame(opts)}
-          onBackHome={() => {
-            exitGame();
-            onExitToDashboard();
-          }}
-          onChooseOtherQuiz={() => {
-            exitGame();
-            onChooseOtherQuiz();
-          }}
-        />
-      ) : settings.gameMode === 'mystery-tiles' ? (
-        <MysteryTilesGameView />
-      ) : settings.gameMode === 'lucky-wheel' ? (
-        <LuckyWheelGameView />
-      ) : settings.gameMode === 'mount-sinai' ? (
-        <MountSinaiGameView />
-      ) : (
-        <main className="relative z-10 flex-1 min-h-0 w-full max-w-5xl mx-auto px-4 sm:px-6 py-4 grid grid-rows-[minmax(0,1.15fr)_minmax(0,0.85fr)] gap-4 overflow-hidden">
-          {/* QUESTION CARD: Crisp high-contrast white surface for TV/projector legibility */}
-          <div
-            className={`relative h-full w-full min-h-0 rounded-2xl border border-slate-200 bg-white px-6 sm:px-10 py-4 shadow-sm flex flex-col justify-between overflow-hidden ${
-              isTimeout &&
-              settings.shakeOnTimeoutEnabled &&
-              !settings.reduceMotion &&
-              !isRevealed
-                ? 'animate-shake'
-                : ''
-            }`}
-          >
-            {/* Status Pill Row (Fixed h-8) */}
-            <div className="h-8 shrink-0 flex items-center justify-center">
-              {isTimeout && !isRevealed ? (
-                <div
-                  role="status"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-0.5 text-xs sm:text-sm font-semibold text-amber-900"
-                >
-                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>
-                    Hết giờ rồi! Giáo lý viên mời các em trả lời và bấm &ldquo;Hiện đáp án&rdquo;
-                  </span>
-                </div>
-              ) : phase === 'displaying_question' ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-0.5 text-xs font-semibold text-slate-700">
-                  <Hand className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                  Mời các em xung phong giơ tay trả lời
-                </span>
-              ) : phase === 'waiting_for_answer' && selectedOption ? (
-                <div className="inline-flex items-center gap-2 rounded-full bg-blue-50 border border-blue-200 px-3.5 py-0.5 text-xs sm:text-sm font-semibold text-blue-900">
-                  <span>
-                    Đang đánh dấu lựa chọn của em: Đáp án {selectedOption}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={clearSelectedOption}
-                    className="inline-flex items-center gap-0.5 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 hover:text-rose-600 border border-slate-200"
-                  >
-                    <XCircle className="w-3 h-3" />
-                    Bỏ chọn
-                  </button>
-                </div>
-              ) : isRevealed ? (
-                <div
-                  role="status"
-                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-0.5 text-xs sm:text-sm font-bold ${
-                    wasWrongSelectionMade
-                      ? 'bg-amber-50 text-amber-900 border border-amber-300'
-                      : 'bg-emerald-50 text-emerald-800 border border-emerald-300'
-                  }`}
-                >
-                  <span>
-                    {wasWrongSelectionMade
-                      ? 'Chúng mình cùng học thêm nhé!'
-                      : 'Chính xác! Giỏi quá!'}
-                  </span>
-                </div>
-              ) : null}
-            </div>
-
-            {/* Question Headline + Optional Image */}
-            <div className="flex-1 min-h-0 flex flex-col sm:flex-row items-center justify-center gap-5 my-1 overflow-hidden">
-              {currentQuestion.imageUrl && (
-                <div className="shrink-0 flex justify-center max-h-full">
-                  <img
-                    src={currentQuestion.imageUrl}
-                    alt="Hình minh họa câu hỏi"
-                    className="max-h-28 sm:max-h-32 lg:max-h-36 w-auto rounded-xl border border-slate-200 object-contain bg-slate-50 p-1"
+      <React.Suspense
+        fallback={
+          <div role="status" className="p-8 text-center text-[#5B4636]">
+            Đang mở phiên chơi…
+          </div>
+        }
+      >
+        {phase === 'completed' ? (
+          <CompletionScreen
+            quizTitle={quizTitle}
+            quizCategory={quizCategory}
+            totalQuestions={totalQuestions}
+            settings={settings}
+            teamAScore={teamAScore}
+            teamBScore={teamBScore}
+            onReplay={(opts) => replayGame(opts)}
+            onBackHome={() => {
+              exitGame();
+              onExitToDashboard();
+            }}
+            onChooseOtherQuiz={() => {
+              exitGame();
+              onChooseOtherQuiz();
+            }}
+          />
+        ) : settings.gameMode === 'mystery-tiles' ? (
+          <MysteryTilesGameView />
+        ) : settings.gameMode === 'lucky-wheel' ? (
+          <LuckyWheelGameView />
+        ) : settings.gameMode === 'mount-sinai' ? (
+          <MountSinaiGameView />
+        ) : (
+          <main className="relative z-10 flex-1 min-h-0 w-full max-w-5xl mx-auto px-4 sm:px-6 py-4 grid grid-rows-[minmax(0,1.15fr)_minmax(0,0.85fr)] gap-4 overflow-hidden">
+            {/* CENTER QUESTION CARD */}
+            <div
+              className={`relative h-full w-full min-h-0 rounded-3xl border-2 border-[#DFC9A8] bg-[#FFFCF7] px-6 sm:px-10 py-4 shadow-storybook flex flex-col justify-between overflow-hidden ${
+                isTimeout &&
+                settings.shakeOnTimeoutEnabled &&
+                !settings.reduceMotion &&
+                !isRevealed
+                  ? 'animate-shake'
+                  : ''
+              }`}
+            >
+              {/* Status Pill Row with Inline Little Angel Mascot */}
+              <div className="h-9 shrink-0 flex items-center justify-center gap-2">
+                {settings.angelMascot.enabled && (
+                  <LittleAngelMascot
+                    className="w-8 h-8 shrink-0 2xl:hidden"
+                    mood={
+                      isRevealed
+                        ? 'cheering'
+                        : isTimeout
+                          ? 'thinking'
+                          : 'happy'
+                    }
                   />
-                </div>
-              )}
+                )}
+                {isTimeout && !isRevealed ? (
+                  <div
+                    role="status"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#DFC06B] bg-[#F5DE9B]/75 px-3.5 py-0.5 text-xs sm:text-sm font-semibold text-[#5C4112]"
+                  >
+                    <AlertCircle className="w-4 h-4 text-[#9A631A] shrink-0" />
+                    <span>
+                      Hết giờ rồi! Giáo lý viên mời các em trả lời và bấm &ldquo;Hiện đáp án&rdquo;
+                    </span>
+                  </div>
+                ) : phase === 'displaying_question' ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5E9D5] border border-[#E5D5BE] px-3.5 py-0.5 text-xs font-semibold text-[#5B4636]">
+                    <Hand className="w-3.5 h-3.5 text-[#9A7438] shrink-0" />
+                    Mời các em giơ tay trả lời
+                  </span>
+                ) : phase === 'waiting_for_answer' && selectedOption ? (
+                  <div className="inline-flex items-center gap-2 rounded-full bg-[#B9DDEB]/65 border border-[#82B6CC] px-3.5 py-0.5 text-xs sm:text-sm font-semibold text-[#1D3542]">
+                    <span>
+                      Đang đánh dấu lựa chọn của em: Đáp án {selectedOption}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={clearSelectedOption}
+                      className="inline-flex items-center gap-0.5 rounded-full bg-[#FFFCF7] px-2 py-0.5 text-[11px] font-semibold text-[#5B4636] hover:text-[#A63434] border border-[#DECBB2]"
+                    >
+                      <XCircle className="w-3 h-3" />
+                      Bỏ chọn
+                    </button>
+                  </div>
+                ) : isRevealed ? (
+                  <div
+                    role="status"
+                    className={`inline-flex items-center gap-1.5 rounded-full px-4 py-0.5 text-xs sm:text-sm font-bold ${
+                      wasWrongSelectionMade
+                        ? 'bg-[#F5DE9B]/80 text-[#5C4112] border border-[#DFC06B]'
+                        : 'bg-[#C7D9B7]/85 text-[#223B1E] border border-[#99B882]'
+                    }`}
+                  >
+                    <span>
+                      {wasWrongSelectionMade
+                        ? 'Chúng mình cùng học thêm nhé!'
+                        : 'Chính xác! Giỏi quá!'}
+                    </span>
+                  </div>
+                ) : null}
+              </div>
 
-              <div className="flex-1 min-w-0 max-h-full text-center flex items-center justify-center px-2 overflow-hidden">
-                <h2
-                  data-testid="presentation-question-content"
-                  style={questionFluidStyle}
-                  className="game-question break-words max-w-4xl"
-                >
-                  {currentQuestion.content}
-                </h2>
+              {/* Question Headline + Optional Image */}
+              <div className="flex-1 min-h-0 flex flex-col sm:flex-row items-center justify-center gap-5 my-1 overflow-hidden">
+                {currentQuestion.imageUrl && (
+                  <div className="shrink-0 flex justify-center max-h-full">
+                    <img
+                      src={currentQuestion.imageUrl}
+                      alt="Hình minh họa câu hỏi"
+                      className="max-h-28 sm:max-h-32 lg:max-h-36 w-auto rounded-2xl border border-[#E5D5BE] object-contain bg-[#FFF9EE] p-1.5"
+                    />
+                  </div>
+                )}
+
+                <div className="flex-1 min-w-0 max-h-full text-center flex items-center justify-center px-2 overflow-hidden">
+                  <h2
+                    data-testid="presentation-question-content"
+                    style={questionFluidStyle}
+                    className="game-question break-words max-w-4xl"
+                  >
+                    {currentQuestion.content}
+                  </h2>
+                </div>
+              </div>
+
+              {/* Reserved Bottom Explanation / Bible Verse Slot */}
+              <div className="h-12 shrink-0 flex items-center justify-center border-t border-[#EFE3D2] pt-1.5">
+                {isRevealed &&
+                (currentQuestion.explanation || currentQuestion.bibleVerse) ? (
+                  <div className="w-full rounded-xl bg-[#C7D9B7]/45 border border-[#99B882] px-4 py-1 flex items-center justify-center gap-3 text-center">
+                    {currentQuestion.explanation && (
+                      <p className="text-xs sm:text-sm font-semibold text-[#223B1E] truncate">
+                        {currentQuestion.explanation}
+                      </p>
+                    )}
+                    {currentQuestion.bibleVerse && (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#284A24] shrink-0">
+                        <BookOpen className="w-3.5 h-3.5" />
+                        {currentQuestion.bibleVerse}
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#9A8573]">
+                    {isRevealed
+                      ? 'Đã công bố đáp án đúng — nhấn Câu tiếp theo bên dưới'
+                      : 'Giáo lý viên nhấn “Hiện đáp án” khi các em đã trả lời xong'}
+                  </p>
+                )}
               </div>
             </div>
 
-            {/* Reserved Bottom Explanation / Bible Verse Slot (h-12 shrink-0, NEVER shifts layout) */}
-            <div className="h-12 shrink-0 flex items-center justify-center border-t border-slate-100 pt-1.5">
-              {isRevealed &&
-              (currentQuestion.explanation || currentQuestion.bibleVerse) ? (
-                <div className="w-full rounded-xl bg-emerald-50/70 border border-emerald-200 px-4 py-1 flex items-center justify-center gap-3 text-center">
-                  {currentQuestion.explanation && (
-                    <p className="text-xs sm:text-sm font-semibold text-emerald-950 truncate">
-                      {currentQuestion.explanation}
-                    </p>
-                  )}
-                  {currentQuestion.bibleVerse && (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-800 shrink-0">
-                      <BookOpen className="w-3.5 h-3.5" />
-                      {currentQuestion.bibleVerse}
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <p className="text-xs text-slate-400">
-                  {isRevealed
-                    ? 'Đã công bố đáp án đúng — nhấn Tiếp tục bên dưới'
-                    : 'Chỉ Giáo lý viên mới có quyền công bố đáp án đúng'}
-                </p>
-              )}
-            </div>
-          </div>
+            {/* BOTTOM 4 PASTEL ANSWER CARDS */}
+            <div className="h-full w-full min-h-0 grid grid-cols-1 sm:grid-cols-2 sm:grid-rows-2 gap-3 sm:gap-4 overflow-y-auto sm:overflow-hidden">
+              {OPTION_KEYS.map((key) => {
+                const optionText = currentQuestion.options[key];
+                const isSelectedByChild = selectedOption === key;
+                const isCorrectOption =
+                  currentQuestion.correctDisplayKey === key;
+                const theme = OPTION_CARD_THEMES[key];
 
-          {/* 4 ANSWER CARDS (Responsive 1-col on mobile phones, 2x2 on tablet/desktop) */}
-          <div className="h-full w-full min-h-0 grid grid-cols-1 sm:grid-cols-2 sm:grid-rows-2 gap-2.5 sm:gap-4 overflow-y-auto sm:overflow-hidden">
-            {OPTION_KEYS.map((key) => {
-              const optionText = currentQuestion.options[key];
-              const isSelectedByChild = selectedOption === key;
-              const isCorrectOption =
-                currentQuestion.correctDisplayKey === key;
-
-              let cardClass =
-                'bg-white border-slate-200 hover:border-blue-400 hover:bg-slate-50/70 shadow-sm';
-              if (!isRevealed && isSelectedByChild) {
-                cardClass =
-                  'bg-blue-50/70 border-blue-600 ring-2 ring-blue-200 shadow-sm';
-              } else if (isRevealed) {
-                if (isCorrectOption) {
-                  cardClass =
-                    'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-200 shadow-sm';
-                } else {
-                  cardClass =
-                    'bg-slate-100/70 border-slate-200 opacity-45 shadow-none';
+                let cardClass = `${theme.idle} shadow-sm`;
+                if (!isRevealed && isSelectedByChild) {
+                  cardClass = `${theme.selected} shadow-sm`;
+                } else if (isRevealed) {
+                  if (isCorrectOption) {
+                    cardClass =
+                      'bg-[#C7D9B7] border-[#3B6E45] ring-2 ring-[#8BB37E] shadow-sm';
+                  } else {
+                    cardClass =
+                      'bg-[#F5E9D5]/55 border-[#E5D5BE] opacity-45 shadow-none';
+                  }
                 }
-              }
 
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  data-testid={`answer-option-${key}`}
-                  onClick={() => handleOptionCardClick(key)}
-                  disabled={isRevealed}
-                  className={`relative h-full w-full min-h-0 flex items-center gap-3.5 sm:gap-4 rounded-2xl border-2 px-4 sm:px-6 py-2.5 text-left transition-colors duration-150 overflow-hidden ${
-                    !isRevealed ? 'cursor-pointer' : 'cursor-default'
-                  } ${cardClass}`}
-                >
-                  <div
-                    className={`flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl text-base sm:text-xl font-bold shadow-sm ${
-                      isRevealed && isCorrectOption
-                        ? 'bg-emerald-600 text-white'
-                        : OPTION_BADGE_COLORS[key]
-                    }`}
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    data-testid={`answer-option-${key}`}
+                    onClick={() => handleOptionCardClick(key)}
+                    disabled={isRevealed}
+                    className={`relative h-full w-full min-h-0 flex items-center gap-3.5 sm:gap-4 rounded-2xl border-2 px-4 sm:px-6 py-2.5 text-left transition-colors duration-150 overflow-hidden ${
+                      !isRevealed ? 'cursor-pointer' : 'cursor-default'
+                    } ${cardClass}`}
                   >
-                    {key}
-                  </div>
-
-                  <div className="flex-1 min-w-0 max-h-full overflow-hidden flex items-center">
-                    <p
-                      style={optionFluidStyle}
-                      className={`game-answer break-words line-clamp-3 ${
+                    <div
+                      className={`flex h-10 w-10 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl text-base sm:text-xl font-extrabold shadow-sm ${
                         isRevealed && isCorrectOption
-                          ? 'text-emerald-950'
-                          : 'text-slate-900'
+                          ? 'bg-[#3B6E45] text-[#FFF9EE]'
+                          : theme.badge
                       }`}
                     >
-                      {optionText}
-                    </p>
-                  </div>
-
-                  {!isRevealed && isSelectedByChild && (
-                    <span className="shrink-0 rounded-full bg-blue-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                      Đang chọn
-                    </span>
-                  )}
-
-                  {isRevealed && isCorrectOption && (
-                    <div
-                      data-testid={`correct-indicator-${key}`}
-                      className="flex items-center gap-1 shrink-0 text-emerald-600"
-                    >
-                      <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8 stroke-[2.5]" />
+                      {key}
                     </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </main>
-      )}</React.Suspense>
 
-      {/* 3. MINIMAL CATECHIST CONTROL BAR AT BOTTOM */}
+                    <div className="flex-1 min-w-0 max-h-full overflow-hidden flex items-center">
+                      <p
+                        style={optionFluidStyle}
+                        className={`game-answer break-words line-clamp-3 ${
+                          isRevealed && isCorrectOption
+                            ? 'text-[#1E361B]'
+                            : theme.text
+                        }`}
+                      >
+                        {optionText}
+                      </p>
+                    </div>
+
+                    {!isRevealed && isSelectedByChild && (
+                      <span className="shrink-0 rounded-full bg-[#3D2C1E] px-2.5 py-0.5 text-[11px] font-semibold text-[#FFF9EE]">
+                        Đang chọn
+                      </span>
+                    )}
+
+                    {isRevealed && isCorrectOption && (
+                      <div
+                        data-testid={`correct-indicator-${key}`}
+                        className="flex items-center gap-1 shrink-0 text-[#2E5A36]"
+                      >
+                        <CheckCircle2 className="w-7 h-7 sm:w-8 sm:h-8 stroke-[2.5]" />
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </main>
+        )}
+      </React.Suspense>
+
+      {/* 3. CATECHIST CONTROL BAR */}
       {phase !== 'completed' && (
         <CatechistControlBar
           currentIndex={currentIndex}
@@ -637,7 +709,7 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
         />
       )}
 
-      {/* 4. CROSS-CUTTING 3D ANGEL MASCOT & 3D SURPRISE GIFT BOX */}
+      {/* 4. LITTLE ANGEL MASCOT */}
       <AngelMascotWidget
         config={settings.angelMascot}
         mood={angelMood}
@@ -653,7 +725,11 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
           })
         }
       />
-      {settings.surpriseGift.enabled && <React.Suspense fallback={null}><SurpriseGiftModal /></React.Suspense>}
+      {settings.surpriseGift.enabled && (
+        <React.Suspense fallback={null}>
+          <SurpriseGiftModal />
+        </React.Suspense>
+      )}
     </div>
   );
 };

@@ -4,34 +4,36 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/utils/cn';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 select-none',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-sans text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A46A] focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-50 select-none',
   {
     variants: {
       variant: {
         default:
-          'bg-blue-600 text-white shadow-sm hover:bg-blue-700',
+          'bg-[#5B4636] text-[#FFF9EE] shadow-sm hover:bg-[#463528]',
+        gold:
+          'bg-[#C7A46A] text-[#2F2116] border border-[#B28C50] shadow-sm hover:bg-[#B89356]',
         pink:
-          'bg-rose-600 text-white shadow-sm hover:bg-rose-700',
+          'bg-[#C26A7A] text-[#FFF9EE] shadow-sm hover:bg-[#AA5666]',
         amber:
-          'bg-amber-500 text-white shadow-sm hover:bg-amber-600',
+          'bg-[#B88435] text-[#FFF9EE] shadow-sm hover:bg-[#9E6F28]',
         emerald:
-          'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700',
+          'bg-[#3B6E45] text-[#FFF9EE] shadow-sm hover:bg-[#2F5937]',
         purple:
-          'bg-violet-600 text-white shadow-sm hover:bg-violet-700',
+          'bg-[#6D558A] text-[#FFF9EE] shadow-sm hover:bg-[#5B4575]',
         pastelBlue:
-          'bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100',
+          'bg-[#B9DDEB]/55 text-[#234354] border border-[#96C6DA] hover:bg-[#B9DDEB]/85',
         pastelPink:
-          'bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100',
+          'bg-[#EFCBD1]/60 text-[#5C2D36] border border-[#DFAEB7] hover:bg-[#EFCBD1]/90',
         pastelYellow:
-          'bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100',
+          'bg-[#F5DE9B]/65 text-[#543D14] border border-[#E2C36F] hover:bg-[#F5DE9B]/95',
         pastelGreen:
-          'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100',
+          'bg-[#C7D9B7]/65 text-[#294726] border border-[#A9C295] hover:bg-[#C7D9B7]/95',
         outline:
-          'border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 hover:border-slate-300',
+          'border border-[#DECBB2] bg-[#FFFCF7] text-[#4A382B] shadow-sm hover:bg-[#F5E9D5]/70 hover:border-[#C7A46A]',
         danger:
-          'bg-red-600 text-white shadow-sm hover:bg-red-700',
+          'bg-[#A63434] text-[#FFF9EE] shadow-sm hover:bg-[#8C2929]',
         ghost:
-          'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+          'text-[#5B4636] hover:bg-[#F5E9D5]/80 hover:text-[#3D2C1E]',
       },
       size: {
         default: 'h-10 px-4 py-2 text-sm',

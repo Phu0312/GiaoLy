@@ -28,7 +28,6 @@ interface QuizCardProps {
 export const QuizCard: React.FC<QuizCardProps> = ({
   quiz,
   onPlay,
-  onChooseGameMode,
   onEdit,
   onDuplicate,
   onDeleteRequest,
@@ -44,21 +43,24 @@ export const QuizCard: React.FC<QuizCardProps> = ({
   const coverSrc = quiz.coverImage || CUTE_ILLUSTRATIONS.jesusGoodShepherd;
 
   return (
-    <div className="group relative flex flex-col rounded-xl border border-slate-200/90 bg-white shadow-sm hover:border-slate-300 hover:shadow-md transition-all duration-150">
-      {/* Clean 16:9 Cover */}
-      <div className="relative h-36 w-full overflow-hidden rounded-t-xl bg-slate-100">
+    <div className="group relative flex flex-col rounded-2xl border border-[#E5D5BE] bg-[#FFFCF7] shadow-storybook hover:border-[#C7A46A] transition-all duration-150">
+      {/* Storybook 16:9 Cover */}
+      <div className="relative h-36 w-full overflow-hidden rounded-t-2xl bg-[#F5E9D5] border-b border-[#EFE3D2]">
         <img
           src={coverSrc}
           alt={quiz.title}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
         />
         <div className="absolute top-2.5 left-2.5">
-          <Badge variant="neutral" className="bg-white/95 backdrop-blur border-slate-200/80 shadow-sm">
+          <Badge
+            variant="neutral"
+            className="bg-[#FFFCF7]/95 backdrop-blur border-[#DFCCB2] shadow-sm"
+          >
             {quiz.category}
           </Badge>
         </div>
         <div className="absolute bottom-2.5 right-2.5">
-          <span className="rounded-md bg-slate-900/75 backdrop-blur px-2 py-0.5 text-[11px] font-semibold text-white">
+          <span className="rounded-lg bg-[#3D2C1E]/80 backdrop-blur px-2 py-0.5 text-[11px] font-semibold text-[#FFF9EE]">
             {quiz.questionCount} câu
           </span>
         </div>
@@ -66,16 +68,16 @@ export const QuizCard: React.FC<QuizCardProps> = ({
 
       {/* Card Body */}
       <div className="flex flex-1 flex-col p-4">
-        <h3 className="text-base font-bold text-slate-900 line-clamp-2 leading-snug mb-1 group-hover:text-blue-700 transition-colors">
+        <h3 className="font-serif text-base font-bold text-[#3D2C1E] line-clamp-2 leading-snug mb-1 group-hover:text-[#9A7438] transition-colors">
           {quiz.title}
         </h3>
 
-        <p className="text-xs text-slate-500 mb-4 flex-1">
+        <p className="text-xs text-[#7A6352] mb-4 flex-1">
           Cập nhật {formattedDate} • {quiz.recommendedAge || '7–10 tuổi'}
         </p>
 
-        {/* Clean Action Footer: Primary Play + Quick Edit + Unclipped Overflow Menu */}
-        <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
+        {/* Action Footer */}
+        <div className="flex items-center gap-2 pt-3 border-t border-[#EFE3D2]">
           <Button
             type="button"
             variant="default"
@@ -83,7 +85,7 @@ export const QuizCard: React.FC<QuizCardProps> = ({
             className="flex-1"
             onClick={() => onPlay(quiz)}
           >
-            <Play className="w-3.5 h-3.5 fill-current" />
+            <Play className="w-3.5 h-3.5 fill-current text-[#F5DE9B]" />
             Chơi ABCD
           </Button>
 
@@ -94,7 +96,7 @@ export const QuizCard: React.FC<QuizCardProps> = ({
             onClick={() => onEdit(quiz)}
             title="Chỉnh sửa bộ câu hỏi"
           >
-            <Edit3 className="w-3.5 h-3.5 text-slate-600" />
+            <Edit3 className="w-3.5 h-3.5 text-[#5B4636]" />
             Sửa
           </Button>
 
@@ -105,23 +107,23 @@ export const QuizCard: React.FC<QuizCardProps> = ({
               <button
                 type="button"
                 aria-label={`Tùy chọn bộ câu hỏi ${quiz.title}`}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition-colors"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#DECBB2] bg-[#FFFCF7] text-[#5B4636] hover:bg-[#F5E9D5] transition-colors"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>
             }
           >
             {(close) => (
-              <div className="space-y-0.5 text-xs font-medium text-slate-700">
+              <div className="space-y-0.5 text-xs font-medium text-[#4A382B]">
                 <button
                   type="button"
                   onClick={() => {
                     close();
                     onEdit(quiz);
                   }}
-                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-slate-100 text-left"
+                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-[#F5E9D5] text-left"
                 >
-                  <Edit3 className="w-3.5 h-3.5 text-slate-500" />
+                  <Edit3 className="w-3.5 h-3.5 text-[#7A6352]" />
                   Chỉnh sửa
                 </button>
                 <button
@@ -130,9 +132,9 @@ export const QuizCard: React.FC<QuizCardProps> = ({
                     close();
                     onDuplicate(quiz);
                   }}
-                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-slate-100 text-left"
+                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-[#F5E9D5] text-left"
                 >
-                  <Copy className="w-3.5 h-3.5 text-slate-500" />
+                  <Copy className="w-3.5 h-3.5 text-[#7A6352]" />
                   Nhân bản
                 </button>
                 {onExportExcel && (
@@ -142,9 +144,9 @@ export const QuizCard: React.FC<QuizCardProps> = ({
                       close();
                       onExportExcel(quiz);
                     }}
-                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-slate-100 text-left"
+                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-[#F5E9D5] text-left"
                   >
-                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-[#3B6E45]" />
                     Xuất Excel (.xlsx)
                   </button>
                 )}
@@ -155,20 +157,20 @@ export const QuizCard: React.FC<QuizCardProps> = ({
                       close();
                       onExportJson(quiz);
                     }}
-                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-slate-100 text-left"
+                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-[#F5E9D5] text-left"
                   >
-                    <FileJson className="w-3.5 h-3.5 text-blue-600" />
+                    <FileJson className="w-3.5 h-3.5 text-[#9A7438]" />
                     Xuất JSON
                   </button>
                 )}
-                <div className="my-1 border-t border-slate-100" />
+                <div className="my-1 border-t border-[#EFE3D2]" />
                 <button
                   type="button"
                   onClick={() => {
                     close();
                     onDeleteRequest(quiz);
                   }}
-                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-rose-600 hover:bg-rose-50 text-left"
+                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 text-[#A63434] hover:bg-[#EFCBD1]/40 text-left"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Xóa

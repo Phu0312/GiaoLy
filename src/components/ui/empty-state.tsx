@@ -19,18 +19,18 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   return (
     <div
       className={cn(
-        'rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center',
+        'rounded-2xl border border-dashed border-[#D8C3A5] bg-[#FFFCF7] px-6 py-11 text-center',
         className
       )}
     >
       {icon && (
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#F5E9D5] text-[#7A5E42]">
           {icon}
         </div>
       )}
-      <h3 className="text-base font-bold text-slate-900">{title}</h3>
+      <h3 className="font-serif text-lg font-bold text-[#3D2C1E]">{title}</h3>
       {description && (
-        <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
+        <p className="mx-auto mt-1.5 max-w-md text-sm text-[#7A6352] leading-relaxed">
           {description}
         </p>
       )}

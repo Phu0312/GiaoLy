@@ -214,13 +214,13 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
   return (
     <div className="space-y-5">
       {/* Top Summary & Filters */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-3">
+      <section className="sb-card p-4 sm:p-5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">
+            <h2 className="sb-h2">
               {config.quizTitle || 'Bộ câu hỏi giáo lý mới'}
             </h2>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
               <Badge variant="neutral">Tổng: {questions.length} câu</Badge>
               <Badge variant="success">Dễ: {counts.easy}</Badge>
               <Badge variant="warning">Trung bình: {counts.medium}</Badge>
@@ -245,10 +245,10 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
         </div>
 
         {duplicateIndices.length > 0 && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-medium text-amber-900 flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+          <div className="rounded-xl border border-[#DFC06B] bg-[#F5DE9B]/45 p-3 text-xs font-medium text-[#5C4112] flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-[#9A631A] shrink-0" />
             <span>
-              Phát hiện câu hỏi có nội dung gần trùng ý ở vị trí:{' '}
+              Phát hiện câu hỏi gần trùng ý ở vị trí:{' '}
               {duplicateIndices.map((idx) => `Câu ${idx + 1}`).join(', ')}. Bạn
               có thể bấm &ldquo;Tạo lại câu này&rdquo; hoặc chỉnh sửa trực tiếp.
             </span>
@@ -274,8 +274,8 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
               onClick={() => setFilterMode(tab.id)}
               className={`rounded-lg px-3 py-1 text-xs font-semibold border transition-colors ${
                 filterMode === tab.id
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  ? 'bg-[#5B4636] text-[#FFF9EE] border-[#5B4636]'
+                  : 'bg-[#FFFCF7] text-[#5B4636] border-[#DECBB2] hover:bg-[#F5E9D5]'
               }`}
             >
               {tab.label}
@@ -295,18 +295,18 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
             <article
               key={q.localId}
               data-testid={`ai-question-card-${index}`}
-              className={`rounded-2xl border bg-white p-4 sm:p-5 shadow-sm space-y-4 ${
+              className={`rounded-2xl border bg-[#FFFCF7] p-4 sm:p-5 shadow-storybook space-y-4 ${
                 !check.valid
-                  ? 'border-rose-300'
+                  ? 'border-[#DDA8B1]'
                   : q.reviewStatus === 'needs_review'
-                    ? 'border-amber-300'
-                    : 'border-slate-200'
+                    ? 'border-[#DFC06B]'
+                    : 'border-[#E5D5BE]'
               }`}
             >
               {/* Card Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFE3D2] pb-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex h-7 px-2.5 items-center justify-center rounded-lg bg-slate-900 text-white text-xs font-bold">
+                  <span className="inline-flex h-7 px-2.5 items-center justify-center rounded-lg bg-[#5B4636] text-[#FFF9EE] text-xs font-bold">
                     Câu {index + 1}
                   </span>
 
@@ -318,7 +318,7 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                         difficulty: e.target.value as DifficultyLevel,
                       })
                     }
-                    className="h-7 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-semibold text-slate-700"
+                    className="h-7 rounded-lg border border-[#DECBB2] bg-[#F5E9D5]/70 px-2 text-xs font-semibold text-[#3D2C1E]"
                   >
                     {DIFFICULTIES.map((d) => (
                       <option key={d} value={d}>
@@ -344,10 +344,10 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                     title="Bấm để đổi trạng thái duyệt"
                     className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
                       q.reviewStatus === 'verified'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        ? 'bg-[#C7D9B7]/65 text-[#284A24] border-[#A7C192]'
                         : q.reviewStatus === 'manual'
-                          ? 'bg-blue-50 text-blue-700 border-blue-200'
-                          : 'bg-amber-50 text-amber-800 border-amber-300'
+                          ? 'bg-[#B9DDEB]/55 text-[#234354] border-[#96C6DA]'
+                          : 'bg-[#F5DE9B]/70 text-[#5C4112] border-[#DFC06B]'
                     }`}
                   >
                     {q.reviewStatus === 'verified' ? (
@@ -369,7 +369,15 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                   </button>
 
                   {q.sourcePage > 0 && (
-                    <Badge variant="neutral">{q.sourceBlockId.match(/^l(\d+)-s(\d+)$/) ? `Bài ${q.sourceBlockId.match(/^l(\d+)-s(\d+)$/)?.[1]} · Slide ${q.sourceBlockId.match(/^l(\d+)-s(\d+)$/)?.[2]}` : q.sourceBlockId.match(/^l\d+-b\d+$/) ? extractedPages.find((page) => page.pageNumber === q.sourcePage)?.lessonTitle || `Bài ${q.sourcePage}` : `Trang ${q.sourcePage}`}</Badge>
+                    <Badge variant="neutral">
+                      {q.sourceBlockId.match(/^l(\d+)-s(\d+)$/)
+                        ? `Bài ${q.sourceBlockId.match(/^l(\d+)-s(\d+)$/)?.[1]} · Slide ${q.sourceBlockId.match(/^l(\d+)-s(\d+)$/)?.[2]}`
+                        : q.sourceBlockId.match(/^l\d+-b\d+$/)
+                          ? extractedPages.find(
+                              (page) => page.pageNumber === q.sourcePage
+                            )?.lessonTitle || `Bài ${q.sourcePage}`
+                          : `Trang ${q.sourcePage}`}
+                    </Badge>
                   )}
 
                   {q.manuallyEdited && (
@@ -385,14 +393,14 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                     data-testid={`view-source-btn-${index}`}
                     onClick={() => setSourceModalQuestion(q)}
                   >
-                    <BookOpen className="w-3.5 h-3.5 text-blue-600" />
+                    <BookOpen className="w-3.5 h-3.5 text-[#9A7438]" />
                     Xem nguồn
                   </Button>
                   <button
                     type="button"
                     onClick={() => handleDuplicateQuestion(q.localId)}
                     title="Nhân bản câu này"
-                    className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+                    className="p-1.5 rounded-lg border border-[#DECBB2] text-[#5B4636] hover:bg-[#F5E9D5]"
                   >
                     <Copy className="w-3.5 h-3.5" />
                   </button>
@@ -401,7 +409,7 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                     onClick={() => handleDeleteQuestion(q.localId)}
                     title="Xóa câu này"
                     disabled={questions.length <= 1}
-                    className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 disabled:opacity-40"
+                    className="p-1.5 rounded-lg border border-[#DDA8B1] text-[#A63434] hover:bg-[#EFCBD1]/40 disabled:opacity-40"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -414,7 +422,7 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                   {check.errors.map((err, i) => (
                     <p
                       key={`err-${i}`}
-                      className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-1.5 font-medium text-rose-800"
+                      className="rounded-lg bg-[#EFCBD1]/55 border border-[#DDA8B1] px-3 py-1.5 font-medium text-[#7A222E]"
                     >
                       • {err}
                     </p>
@@ -422,7 +430,7 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                   {check.warnings.map((warn, i) => (
                     <p
                       key={`warn-${i}`}
-                      className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 font-medium text-amber-800"
+                      className="rounded-lg bg-[#F5DE9B]/55 border border-[#DFC06B] px-3 py-1.5 font-medium text-[#5C4112]"
                     >
                       • {warn}
                     </p>
@@ -432,7 +440,7 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
 
               {/* Question Text */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-[#5B4636] mb-1">
                   Nội dung câu hỏi
                 </label>
                 <textarea
@@ -443,7 +451,7 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                     updateQuestion(q.localId, { content: e.target.value })
                   }
                   placeholder="Nhập câu hỏi giáo lý rõ ràng..."
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                  className="sb-input font-medium"
                 />
               </div>
 
@@ -461,8 +469,8 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                       key={key}
                       className={`flex items-center gap-2 rounded-xl border p-2 ${
                         isCorrect
-                          ? 'border-emerald-400 bg-emerald-50/50'
-                          : 'border-slate-200 bg-white'
+                          ? 'border-[#7FA878] bg-[#C7D9B7]/35'
+                          : 'border-[#DECBB2] bg-[#FFFEFA]'
                       }`}
                     >
                       <button
@@ -474,8 +482,8 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                         title={`Chọn ${key} làm đáp án đúng`}
                         className={`h-7 w-7 shrink-0 rounded-lg text-xs font-bold transition-colors ${
                           isCorrect
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                            ? 'bg-[#3B6E45] text-[#FFF9EE]'
+                            : 'bg-[#F5E9D5] text-[#5B4636] hover:bg-[#EAD8BA]'
                         }`}
                       >
                         {key}
@@ -490,17 +498,17 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                           })
                         }
                         placeholder={`Nội dung đáp án ${key}`}
-                        className="flex-1 bg-transparent text-sm text-slate-900 focus:outline-none"
+                        className="flex-1 bg-transparent text-sm text-[#3D2C1E] focus:outline-none"
                       />
                     </div>
                   );
                 })}
               </div>
 
-              {/* Explanation, Category, Bible Verse & Image Attachment */}
+              {/* Explanation & Category */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-[#5B4636] mb-1">
                     Giải thích ngắn cho thiếu nhi
                   </label>
                   <input
@@ -510,12 +518,12 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                       updateQuestion(q.localId, { explanation: e.target.value })
                     }
                     placeholder="Giải thích ngắn vì sao đáp án đúng..."
-                    className="w-full h-9 rounded-xl border border-slate-200 px-3 text-xs sm:text-sm text-slate-800"
+                    className="sb-input h-9 py-1.5"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-[#5B4636] mb-1">
                     Chủ đề / Trích dẫn sách
                   </label>
                   <input
@@ -525,26 +533,28 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                       updateQuestion(q.localId, { category: e.target.value })
                     }
                     placeholder="Chủ đề câu hỏi"
-                    className="w-full h-9 rounded-xl border border-slate-200 px-3 text-xs sm:text-sm text-slate-800"
+                    className="sb-input h-9 py-1.5"
                   />
                 </div>
               </div>
 
               {/* Image Preview + AI Regenerate Actions */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#EFE3D2]">
                 <div className="flex flex-wrap items-center gap-2">
                   {q.imageUrl ? (
-                    <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5">
+                    <div className="flex items-center gap-2 rounded-xl border border-[#DECBB2] bg-[#FFF9EE] p-1.5">
                       <img
                         src={q.imageUrl}
                         alt={`Ảnh minh họa câu ${index + 1}`}
                         data-testid={`ai-q-image-preview-${index}`}
-                        className="h-10 w-14 rounded-lg object-cover border border-slate-200"
+                        className="h-10 w-14 rounded-lg object-cover border border-[#DECBB2]"
                       />
                       <button
                         type="button"
-                        onClick={() => updateQuestion(q.localId, { imageUrl: '' })}
-                        className="text-xs font-semibold text-rose-600 hover:underline px-1.5 inline-flex items-center gap-1"
+                        onClick={() =>
+                          updateQuestion(q.localId, { imageUrl: '' })
+                        }
+                        className="text-xs font-semibold text-[#A63434] hover:underline px-1.5 inline-flex items-center gap-1"
                       >
                         <X className="w-3.5 h-3.5" />
                         Bỏ ảnh
@@ -557,7 +567,9 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                     variant="outline"
                     size="sm"
                     onClick={() =>
-                      setImagePickerOpenId(isImagePickerOpen ? null : q.localId)
+                      setImagePickerOpenId(
+                        isImagePickerOpen ? null : q.localId
+                      )
                     }
                   >
                     <ImageIcon className="w-3.5 h-3.5" />
@@ -576,7 +588,9 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                       ) : (
                         <Sparkles className="w-3.5 h-3.5" />
                       )}
-                      {generatingImageId === q.localId ? 'Đang vẽ ảnh…' : 'AI vẽ ảnh'}
+                      {generatingImageId === q.localId
+                        ? 'Đang vẽ ảnh…'
+                        : 'AI vẽ ảnh'}
                     </Button>
                   )}
                 </div>
@@ -622,12 +636,12 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
               </div>
 
               {isImagePickerOpen && (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
+                <div className="rounded-xl border border-[#DECBB2] bg-[#FFF9EE] p-3 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-700">
+                    <span className="text-xs font-bold text-[#4A382B]">
                       Chọn hình có sẵn hoặc tải ảnh riêng
                     </span>
-                    <label className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 text-white px-2.5 py-1 text-xs font-semibold cursor-pointer hover:bg-blue-700">
+                    <label className="inline-flex items-center gap-1.5 rounded-lg bg-[#5B4636] text-[#FFF9EE] px-2.5 py-1 text-xs font-semibold cursor-pointer hover:bg-[#463528]">
                       <Upload className="w-3.5 h-3.5" />
                       <span>Tải ảnh từ máy</span>
                       <input
@@ -653,14 +667,14 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                           updateQuestion(q.localId, { imageUrl: preset.url });
                           setImagePickerOpenId(null);
                         }}
-                        className="rounded-lg border border-slate-200 bg-white p-1 hover:border-blue-500 text-left space-y-1"
+                        className="rounded-lg border border-[#DECBB2] bg-[#FFFCF7] p-1 hover:border-[#9A7438] text-left space-y-1"
                       >
                         <img
                           src={preset.url}
                           alt={preset.label}
                           className="w-full h-12 object-cover rounded"
                         />
-                        <span className="block text-[10px] font-medium text-slate-700 truncate">
+                        <span className="block text-[10px] font-medium text-[#5B4636] truncate">
                           {preset.label}
                         </span>
                       </button>
@@ -676,14 +690,14 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
       {saveError && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs sm:text-sm font-medium text-rose-800"
+          className="rounded-xl border border-[#DDA8B1] bg-[#EFCBD1]/55 p-3 text-xs sm:text-sm font-medium text-[#7A222E]"
         >
           {saveError}
         </div>
       )}
 
       {/* Sticky Bottom Save Actions */}
-      <div className="sticky bottom-3 z-20 rounded-2xl border border-slate-200 bg-white/95 backdrop-blur p-3.5 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="sticky bottom-3 z-20 rounded-2xl border border-[#DFCCB2] bg-[#FFFCF7]/95 backdrop-blur p-3.5 shadow-storybook-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <Button
           type="button"
           variant="outline"
@@ -728,16 +742,16 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
       {pendingOverwriteConfirm && (
         <div
           data-testid="confirm-overwrite-modal"
-          className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#2C1E14]/55 flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl border border-slate-200 space-y-4">
+          <div className="w-full max-w-md rounded-2xl bg-[#FFFCF7] p-5 shadow-storybook-lg border border-[#DECBB2] space-y-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-6 h-6 text-amber-500 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-6 h-6 text-[#9A631A] shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="font-serif text-base font-bold text-[#3D2C1E]">
                   Xác nhận thay thế câu đã chỉnh sửa
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-600">
+                <p className="text-xs sm:text-sm text-[#5B4636]">
                   Bạn đã chỉnh sửa thủ công câu hỏi này. Khi nhờ AI tạo lại, nội
                   dung bạn vừa sửa ở câu này sẽ được thay bằng phiên bản mới. Các
                   câu hỏi khác vẫn được giữ nguyên.

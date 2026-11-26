@@ -75,37 +75,37 @@ export const AppShell: React.FC<AppShellProps> = ({
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8F7F4] text-slate-900">
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="mx-auto max-w-6xl px-3 sm:px-6 py-2.5 flex flex-col gap-2 md:h-16 md:py-0 md:flex-row md:items-center md:justify-between">
+    <div className="min-h-screen flex flex-col bg-[#FFF9EE] text-[#3D2C1E]">
+      <header className="sticky top-0 z-30 bg-[#FFFCF7]/95 backdrop-blur border-b border-[#E5D5BE]">
+        <div className="mx-auto max-w-6xl px-3 sm:px-6 py-2.5 flex flex-col gap-2.5 md:h-16 md:py-0 md:flex-row md:items-center md:justify-between">
           <div className="flex items-center justify-between gap-2">
-            {/* Brand Logo */}
+            {/* Classic Catholic Storybook Brand Mark */}
             <button
               type="button"
               onClick={() => onSelectTab('home')}
-              className="flex items-center gap-2 text-left focus:outline-none group shrink-0"
+              className="flex items-center gap-2.5 text-left focus:outline-none group shrink-0"
             >
-              <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm group-hover:bg-blue-700 transition-colors">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#5B4636] text-[#F5DE9B] border border-[#C7A46A]/60 shadow-sm group-hover:bg-[#463528] transition-colors">
                 <svg
                   viewBox="0 0 24 24"
                   className="w-4 h-4 sm:w-5 sm:h-5"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2.4"
+                  strokeWidth="2.3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
                 >
                   <path d="M12 3v18" />
-                  <path d="M7 9h10" />
+                  <path d="M7.5 8.5h9" />
                 </svg>
               </div>
               <div>
-                <span className="block text-xs sm:text-sm font-bold tracking-tight text-slate-900 leading-none">
+                <span className="block font-serif text-sm sm:text-base font-bold tracking-tight text-[#3D2C1E] leading-none">
                   Bé Vui Học Giáo Lý
                 </span>
-                <span className="hidden sm:block text-[11px] font-medium text-slate-500 mt-0.5">
-                  Little Faith Studio
+                <span className="hidden sm:block text-[11px] font-medium text-[#7A6352] mt-0.5">
+                  Sổ tay Giáo lý Thiếu nhi
                 </span>
               </div>
             </button>
@@ -116,9 +116,9 @@ export const AppShell: React.FC<AppShellProps> = ({
                 type="button"
                 onClick={onOpenBackup}
                 title="Sao lưu dữ liệu"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#DECBB2] bg-[#FFFCF7] px-2.5 py-1.5 text-xs font-semibold text-[#5B4636] hover:bg-[#F5E9D5]"
               >
-                <DatabaseBackup className="w-3.5 h-3.5 text-blue-600" />
+                <DatabaseBackup className="w-3.5 h-3.5 text-[#9A7438]" />
                 <span>Sao lưu dữ liệu</span>
               </button>
               <button
@@ -126,17 +126,17 @@ export const AppShell: React.FC<AppShellProps> = ({
                 onClick={onOpenGuide}
                 aria-label="Hướng dẫn sử dụng"
                 title="Hướng dẫn sử dụng"
-                className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
+                className="inline-flex items-center justify-center rounded-lg border border-[#DECBB2] bg-[#FFFCF7] p-1.5 text-[#5B4636] hover:bg-[#F5E9D5]"
               >
                 <HelpCircle className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Primary Navigation Tabs (Responsive 4-column bar on mobile, pill bar on desktop) */}
+          {/* Primary Navigation Tabs */}
           <nav
             aria-label="Điều hướng chính"
-            className="grid grid-cols-4 md:flex items-center gap-1 rounded-xl bg-slate-100 p-1"
+            className="grid grid-cols-4 md:flex items-center gap-1 rounded-xl bg-[#F5E9D5] border border-[#E5D5BE] p-1 shrink-0"
           >
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
@@ -146,15 +146,15 @@ export const AppShell: React.FC<AppShellProps> = ({
                   type="button"
                   data-testid={item.testId}
                   onClick={() => onSelectTab(item.id)}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 sm:px-3.5 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
+                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold transition-all ${
                     isActive
-                      ? 'bg-white text-slate-900 shadow-sm'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#FFFCF7] text-[#3D2C1E] shadow-sm border border-[#DFCCB2]'
+                      : 'text-[#6D5645] hover:text-[#3D2C1E] hover:bg-[#FFFCF7]/50'
                   }`}
                 >
                   {item.icon}
-                  <span className="hidden sm:inline">{item.label}</span>
-                  <span className="sm:hidden truncate">{item.shortLabel}</span>
+                  <span className="hidden xl:inline">{item.label}</span>
+                  <span className="xl:hidden truncate">{item.shortLabel}</span>
                 </button>
               );
             })}
@@ -165,11 +165,12 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={onOpenBackup}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#DECBB2] bg-[#FFFCF7] px-2.5 py-1.5 text-xs font-semibold text-[#5B4636] hover:bg-[#F5E9D5]/80 transition-colors"
             >
-              <DatabaseBackup className="w-3.5 h-3.5 text-blue-600" />
+              <DatabaseBackup className="w-3.5 h-3.5 text-[#9A7438]" />
               <span>Sao lưu dữ liệu</span>
             </button>
+
             <PopoverMenu
               align="right"
               menuClassName="w-[min(92vw,440px)] p-4"
@@ -177,11 +178,11 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <button
                   type="button"
                   data-testid="nav-liturgical-trigger"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#DECBB2] bg-[#FFFCF7] px-2.5 py-1.5 text-xs font-semibold text-[#5B4636] hover:bg-[#F5E9D5]/80 transition-colors"
                   title="Chọn Mùa Phụng Vụ Công Giáo"
                 >
-                  <Calendar className="w-3.5 h-3.5 text-blue-600" />
-                  <span className="max-w-[120px] truncate">
+                  <Calendar className="w-3.5 h-3.5 text-[#9A7438]" />
+                  <span className="max-w-[125px] truncate">
                     {activeSeasonInfo.name}
                   </span>
                 </button>
@@ -204,9 +205,9 @@ export const AppShell: React.FC<AppShellProps> = ({
               onClick={onOpenGuide}
               aria-label="Hướng dẫn sử dụng"
               title="Hướng dẫn sử dụng"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#DECBB2] bg-[#FFFCF7] px-2.5 py-1.5 text-xs font-semibold text-[#5B4636] hover:bg-[#F5E9D5]/80 transition-colors"
             >
-              <HelpCircle className="w-4 h-4 text-slate-500" />
+              <HelpCircle className="w-4 h-4 text-[#7A6352]" />
               <span className="hidden lg:inline">Hướng dẫn</span>
             </button>
           </div>
@@ -214,7 +215,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       </header>
 
       {/* Main Content Container */}
-      <main className="flex-1 mx-auto w-full max-w-6xl px-3 sm:px-6 py-4 sm:py-8">
+      <main className="flex-1 mx-auto w-full max-w-6xl px-3 sm:px-6 py-5 sm:py-8">
         {children}
       </main>
     </div>

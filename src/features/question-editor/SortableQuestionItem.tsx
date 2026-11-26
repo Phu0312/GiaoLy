@@ -54,11 +54,11 @@ export const SortableQuestionItem: React.FC<SortableQuestionItemProps> = ({
       style={style}
       onClick={onSelect}
       className={`group flex items-center gap-2 rounded-xl border p-2.5 cursor-pointer transition-colors ${
-        isDragging ? 'z-20 opacity-85 shadow-lg bg-blue-50 border-blue-400' : ''
+        isDragging ? 'z-20 opacity-85 shadow-lg bg-[#F5E9D5] border-[#C7A46A]' : ''
       } ${
         isActive
-          ? 'border-blue-600 bg-blue-50/70 shadow-sm'
-          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
+          ? 'border-[#5B4636] bg-[#F5E9D5]/75 shadow-sm'
+          : 'border-[#E5D5BE] bg-[#FFFCF7] hover:border-[#C7A46A] hover:bg-[#F5E9D5]/40'
       }`}
     >
       <button
@@ -66,7 +66,7 @@ export const SortableQuestionItem: React.FC<SortableQuestionItemProps> = ({
         {...attributes}
         {...listeners}
         onClick={(e) => e.stopPropagation()}
-        className="cursor-grab active:cursor-grabbing rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+        className="cursor-grab active:cursor-grabbing rounded p-1 text-[#9A8573] hover:bg-[#F5E9D5] hover:text-[#5B4636]"
         title="Kéo thả để đổi thứ tự"
         aria-label={`Kéo thả câu hỏi ${index + 1}`}
       >
@@ -76,26 +76,26 @@ export const SortableQuestionItem: React.FC<SortableQuestionItemProps> = ({
       <div
         className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
           isActive
-            ? 'bg-blue-600 text-white'
-            : 'bg-slate-100 text-slate-700'
+            ? 'bg-[#5B4636] text-[#FFF9EE]'
+            : 'bg-[#F5E9D5] text-[#5B4636]'
         }`}
       >
         {index + 1}
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-xs sm:text-sm font-semibold text-slate-900">
+        <p className="truncate text-xs sm:text-sm font-semibold text-[#3D2C1E]">
           {item.content.trim() || '(Chưa nhập nội dung)'}
         </p>
         <div className="flex items-center gap-1.5 mt-0.5 text-[11px] font-medium">
-          <span className="text-slate-500">Đúng: {item.correctAnswer}</span>
-          <span className="text-slate-300">•</span>
+          <span className="text-[#7A6352]">Đúng: {item.correctAnswer}</span>
+          <span className="text-[#DECBB2]">•</span>
           {validation.valid ? (
-            <span className="inline-flex items-center gap-0.5 text-emerald-600">
+            <span className="inline-flex items-center gap-0.5 text-[#3B6E45]">
               <CheckCircle2 className="w-3 h-3" /> Đủ ý
             </span>
           ) : (
-            <span className="inline-flex items-center gap-0.5 text-amber-600">
+            <span className="inline-flex items-center gap-0.5 text-[#9A631A]">
               <AlertCircle className="w-3 h-3" /> Chưa đủ
             </span>
           )}
@@ -110,7 +110,7 @@ export const SortableQuestionItem: React.FC<SortableQuestionItemProps> = ({
           type="button"
           onClick={onDuplicate}
           title="Nhân bản câu hỏi"
-          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+          className="rounded-lg p-1.5 text-[#7A6352] hover:bg-[#F5E9D5] hover:text-[#3D2C1E]"
         >
           <Copy className="w-3.5 h-3.5" />
         </button>
@@ -118,7 +118,7 @@ export const SortableQuestionItem: React.FC<SortableQuestionItemProps> = ({
           type="button"
           onClick={onDelete}
           title="Xóa câu hỏi"
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+          className="rounded-lg p-1.5 text-[#9A8573] hover:bg-[#EFCBD1]/45 hover:text-[#A63434]"
         >
           <Trash2 className="w-3.5 h-3.5" />
         </button>

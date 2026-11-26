@@ -16,28 +16,28 @@ const OPTION_STYLES: Record<
   { bg: string; border: string; badge: string; text: string }
 > = {
   A: {
-    bg: 'bg-[#BDE7FF]',
-    border: 'border-sky-300',
-    badge: 'bg-sky-600 text-white',
-    text: 'text-sky-950',
+    bg: 'bg-[#B9DDEB]/65',
+    border: 'border-[#8FC0D5]',
+    badge: 'bg-[#3D6E87] text-[#FFF9EE]',
+    text: 'text-[#213B4A]',
   },
   B: {
-    bg: 'bg-[#FFD6E7]',
-    border: 'border-pink-300',
-    badge: 'bg-pink-600 text-white',
-    text: 'text-pink-950',
+    bg: 'bg-[#EFCBD1]/65',
+    border: 'border-[#DDA3AD]',
+    badge: 'bg-[#8F4452] text-[#FFF9EE]',
+    text: 'text-[#4B2129]',
   },
   C: {
-    bg: 'bg-[#FFF1B8]',
-    border: 'border-amber-300',
-    badge: 'bg-amber-600 text-white',
-    text: 'text-amber-950',
+    bg: 'bg-[#F5DE9B]/70',
+    border: 'border-[#DFC06B]',
+    badge: 'bg-[#8E651B] text-[#FFF9EE]',
+    text: 'text-[#45300C]',
   },
   D: {
-    bg: 'bg-[#E5D5FF]',
-    border: 'border-purple-300',
-    badge: 'bg-purple-600 text-white',
-    text: 'text-purple-950',
+    bg: 'bg-[#C7D9B7]/70',
+    border: 'border-[#9FB98B]',
+    badge: 'bg-[#3F6B38] text-[#FFF9EE]',
+    text: 'text-[#223B1E]',
   },
 };
 
@@ -60,17 +60,17 @@ export const QuestionPreviewModal: React.FC<QuestionPreviewModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2C1E14]/60 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
     >
-      <div className="relative w-full max-w-4xl rounded-4xl border-4 border-[#BDE7FF] bg-[#FFFDF7] p-6 md:p-8 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div className="relative w-full max-w-4xl rounded-3xl border-2 border-[#DECAB0] bg-[#FFF9EE] p-6 md:p-8 shadow-storybook-lg max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-2.5">
-            <span className="rounded-full bg-[#BDE7FF] px-3.5 py-1 text-xs font-black text-sky-900">
-              XEM TRƯỚC MÀN HÌNH CHIẾU – CÂU SỐ {questionNumber}
+            <span className="rounded-full bg-[#F5E9D5] border border-[#DECAB0] px-3.5 py-1 text-xs font-bold text-[#5B4636]">
+              Xem trước câu {questionNumber}
             </span>
-            <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+            <span className="rounded-full bg-[#F5DE9B]/70 border border-[#DFC06B] px-3 py-1 text-xs font-bold text-[#5C4112]">
               Độ khó: {question.difficulty}
             </span>
           </div>
@@ -90,14 +90,14 @@ export const QuestionPreviewModal: React.FC<QuestionPreviewModalProps> = ({
               ) : (
                 <>
                   <Eye className="w-4 h-4" />
-                  Thử công bố đáp án
+                  Thử hiện đáp án
                 </>
               )}
             </Button>
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full bg-slate-100 p-2 text-slate-600 hover:bg-rose-100 hover:text-rose-600"
+              className="rounded-xl bg-[#F5E9D5] p-2 text-[#5B4636] hover:bg-[#EFCBD1]/55 hover:text-[#7A222E]"
               aria-label="Đóng xem trước"
             >
               <X className="w-5 h-5" />
@@ -106,8 +106,8 @@ export const QuestionPreviewModal: React.FC<QuestionPreviewModalProps> = ({
         </div>
 
         {/* Question Card */}
-        <div className="rounded-3xl border-3 border-sky-200 bg-white p-6 md:p-8 shadow-cute text-center mb-6">
-          <p className="text-2xl md:text-3xl font-black text-slate-800 leading-snug">
+        <div className="rounded-3xl border-2 border-[#DFCCB2] bg-[#FFFCF7] p-6 md:p-8 shadow-storybook text-center mb-6">
+          <p className="text-2xl md:text-3xl font-extrabold text-[#3D2C1E] leading-snug">
             {question.content || '(Chưa nhập nội dung câu hỏi)'}
           </p>
 
@@ -116,13 +116,13 @@ export const QuestionPreviewModal: React.FC<QuestionPreviewModalProps> = ({
               <img
                 src={question.imageUrl}
                 alt="Minh họa câu hỏi"
-                className="max-h-48 rounded-2xl border-2 border-sky-100 object-contain shadow-sm"
+                className="max-h-48 rounded-2xl border border-[#E5D5BE] object-contain shadow-sm"
               />
             </div>
           )}
         </div>
 
-        {/* 4 Answer Cards */}
+        {/* 4 Pastel Answer Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           {options.map((opt) => {
             const isCorrect = question.correctAnswer === opt.key;
@@ -131,45 +131,46 @@ export const QuestionPreviewModal: React.FC<QuestionPreviewModalProps> = ({
             return (
               <div
                 key={opt.key}
-                className={`flex items-center gap-4 rounded-3xl border-3 p-5 transition-all ${
+                className={`flex items-center gap-4 rounded-2xl border-2 p-5 transition-all ${
                   showCorrect
                     ? isCorrect
-                      ? 'bg-[#CFF5D2] border-emerald-500 ring-4 ring-emerald-300/60 scale-[1.01]'
-                      : 'bg-slate-100 border-slate-200 opacity-50'
+                      ? 'bg-[#C7D9B7]/85 border-[#3B6E45] ring-2 ring-[#A9C295]'
+                      : 'bg-[#F5E9D5]/45 border-[#E5D5BE] opacity-50'
                     : `${style.bg} ${style.border}`
                 }`}
               >
                 <div
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-xl font-black shadow-sm ${
-                    showCorrect && isCorrect ? 'bg-emerald-600 text-white' : style.badge
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-xl font-extrabold shadow-sm ${
+                    showCorrect && isCorrect
+                      ? 'bg-[#3B6E45] text-[#FFF9EE]'
+                      : style.badge
                   }`}
                 >
                   {opt.key}
                 </div>
                 <div className="flex-1 text-left">
-                  <p className={`text-lg md:text-xl font-extrabold ${style.text}`}>
+                  <p className={`text-lg md:text-xl font-bold ${style.text}`}>
                     {opt.text}
                   </p>
                 </div>
                 {showCorrect && isCorrect && (
-                  <CheckCircle2 className="w-8 h-8 text-emerald-600 shrink-0" />
+                  <CheckCircle2 className="w-7 h-7 text-[#3B6E45] shrink-0" />
                 )}
               </div>
             );
           })}
         </div>
 
-        {/* Explanation & Bible Verse when revealed */}
         {showCorrect && (question.explanation || question.bibleVerse) && (
-          <div className="rounded-3xl border-2 border-emerald-300 bg-[#CFF5D2]/50 p-5 space-y-2">
+          <div className="rounded-2xl border border-[#A7C192] bg-[#C7D9B7]/45 p-5 space-y-2">
             {question.explanation && (
-              <div className="flex items-start gap-2.5 text-emerald-950">
-                <Sparkles className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2.5 text-[#223B1E]">
+                <Sparkles className="w-5 h-5 text-[#3B6E45] shrink-0 mt-0.5" />
                 <p className="text-base font-bold">{question.explanation}</p>
               </div>
             )}
             {question.bibleVerse && (
-              <div className="flex items-center gap-2 text-sm font-extrabold text-emerald-800 pl-7">
+              <div className="flex items-center gap-2 text-sm font-bold text-[#284A24] pl-7">
                 <BookOpen className="w-4 h-4" />
                 <span>Nguồn / Trích dẫn: {question.bibleVerse}</span>
               </div>

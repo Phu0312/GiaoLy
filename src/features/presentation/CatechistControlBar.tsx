@@ -70,19 +70,18 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
   const isClassic = settings.gameMode === 'classic-quiz';
 
   return (
-    <footer className="relative z-30 h-16 shrink-0 w-full border-t border-slate-200 bg-white/95 backdrop-blur-md px-4 sm:px-6 flex items-center">
-      {/* Keyboard Shortcuts Overlay Popover */}
+    <footer className="relative z-30 h-16 shrink-0 w-full border-t border-[#E5D5BE] bg-[#FFFCF7]/95 backdrop-blur-md px-3 sm:px-6 flex items-center">
       {showShortcuts && (
-        <div className="absolute bottom-full right-4 mb-2 w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl z-50">
+        <div className="absolute bottom-full right-4 mb-2 w-72 rounded-2xl border border-[#DECBB2] bg-[#FFFCF7] p-4 shadow-storybook-lg z-50">
           <div className="flex items-center justify-between mb-2">
-            <h4 className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-              <Keyboard className="w-4 h-4 text-blue-600" />
+            <h4 className="flex items-center gap-1.5 text-xs font-bold text-[#3D2C1E]">
+              <Keyboard className="w-4 h-4 text-[#9A7438]" />
               Phím tắt trình chiếu
             </h4>
             <button
               type="button"
               onClick={() => setShowShortcuts(false)}
-              className="text-xs font-medium text-slate-400 hover:text-slate-700"
+              className="text-xs font-medium text-[#7A6352] hover:text-[#3D2C1E]"
             >
               Đóng
             </button>
@@ -90,18 +89,18 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
           <div className="space-y-1 text-xs">
             {[
               ['Space', 'Bắt đầu / Tạm dừng giờ'],
-              ['Enter', 'Hiện đáp án đúng'],
-              ['→', 'Tiếp tục / Câu tiếp'],
+              ['Enter', 'Hiện đáp án'],
+              ['→', 'Câu tiếp theo'],
               ['←', 'Câu trước'],
               ['R', 'Đặt lại thời gian'],
               ['F / Esc', 'Toàn màn hình'],
             ].map(([key, desc]) => (
               <div
                 key={key}
-                className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5"
+                className="flex items-center justify-between rounded-lg bg-[#FFF9EE] px-2.5 py-1.5"
               >
-                <span className="text-slate-600">{desc}</span>
-                <kbd className="rounded bg-white border border-slate-200 px-1.5 py-0.5 font-bold text-slate-800">
+                <span className="text-[#5B4636]">{desc}</span>
+                <kbd className="rounded bg-[#FFFCF7] border border-[#DECBB2] px-1.5 py-0.5 font-bold text-[#3D2C1E]">
                   {key}
                 </kbd>
               </div>
@@ -110,9 +109,9 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
         </div>
       )}
 
-      <div className="mx-auto w-full max-w-6xl flex items-center justify-between gap-3">
-        {/* LEFT: Contextual Back / Timer / Quick Exit */}
-        <div className="flex items-center gap-2">
+      <div className="mx-auto w-full max-w-6xl flex items-center justify-between gap-2 sm:gap-3">
+        {/* LEFT: Secondary Controls (Prev, Pause, Reset Timer) */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {isClassic ? (
             <>
               <Button
@@ -128,26 +127,41 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
               </Button>
 
               {hasTimer && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={isRevealed}
-                  onClick={onToggleTimer}
-                  title="Bắt đầu / Tạm dừng giờ (Space)"
-                >
-                  {isTimerRunning ? (
-                    <>
-                      <Pause className="w-3.5 h-3.5 text-amber-600" />
-                      <span className="hidden md:inline">Tạm dừng</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-3.5 h-3.5 text-blue-600 fill-current" />
-                      <span className="hidden md:inline">Bắt đầu giờ</span>
-                    </>
-                  )}
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isRevealed}
+                    onClick={onToggleTimer}
+                    title="Tạm dừng / Tiếp tục giờ (Space)"
+                  >
+                    {isTimerRunning ? (
+                      <>
+                        <Pause className="w-3.5 h-3.5 text-[#9A631A]" />
+                        <span className="hidden md:inline">Tạm dừng</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-3.5 h-3.5 text-[#3B6E45] fill-current" />
+                        <span className="hidden md:inline">Tiếp tục giờ</span>
+                      </>
+                    )}
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isRevealed}
+                    onClick={onResetTimer}
+                    title="Đặt lại thời gian (R)"
+                    className="hidden lg:inline-flex"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-[#7A6352]" />
+                    <span>Đặt lại giờ</span>
+                  </Button>
+                </>
               )}
             </>
           ) : (
@@ -158,16 +172,16 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
               onClick={onExitGame}
               title="Thoát trò chơi"
             >
-              <LogOut className="w-3.5 h-3.5 text-slate-500" />
+              <LogOut className="w-3.5 h-3.5 text-[#7A6352]" />
               <span>Thoát</span>
             </Button>
           )}
         </div>
 
-        {/* CENTER: ONE Unmistakable Primary Action Button for Classic Quiz */}
+        {/* CENTER: ONE Primary Action ("Hiện đáp án" -> "Câu tiếp theo") */}
         <div className="flex items-center justify-center">
-          {isClassic && (
-            !isRevealed ? (
+          {isClassic &&
+            (!isRevealed ? (
               <Button
                 type="button"
                 variant="emerald"
@@ -175,7 +189,7 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
                 data-testid="btn-reveal-answer-main"
                 onClick={onRevealAnswer}
                 className="px-6 sm:px-8 font-bold shadow-sm"
-                title="Công bố đáp án đúng (Enter)"
+                title="Hiện đáp án (Enter)"
               >
                 <Eye className="w-4 h-4" />
                 <span>Hiện đáp án</span>
@@ -188,21 +202,20 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
                 data-testid="btn-next-question-main"
                 onClick={onNext}
                 className="px-6 sm:px-8 font-bold shadow-sm"
-                title="Tiếp tục (→)"
+                title="Câu tiếp theo (→)"
               >
                 <span>
                   {currentIndex + 1 >= totalQuestions
                     ? 'Hoàn thành bài học'
-                    : 'Tiếp tục'}
+                    : 'Câu tiếp theo'}
                 </span>
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4 text-[#F5DE9B]" />
               </Button>
-            )
-          )}
+            ))}
         </div>
 
-        {/* RIGHT: Gift Box Trigger + Single Organized Tools Menu */}
-        <div className="flex items-center gap-2">
+        {/* RIGHT: Fullscreen, Settings Menu & Exit */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {settings.surpriseGift?.enabled !== false && onOpenGiftBox && (
             <Button
               type="button"
@@ -210,12 +223,28 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
               size="sm"
               data-testid="open-surprise-gift-btn"
               onClick={onOpenGiftBox}
-              title="Mở Hộp Quà Yêu Thương 3D"
+              title="Mở Hộp Quà Yêu Thương"
             >
-              <Gift className="w-3.5 h-3.5 text-rose-600" />
+              <Gift className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Hộp quà</span>
             </Button>
           )}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onToggleFullscreen}
+            title={isFullscreen ? 'Thoát toàn màn hình (Esc)' : 'Toàn màn hình (F)'}
+            className="hidden md:inline-flex"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-3.5 h-3.5" />
+            ) : (
+              <Maximize2 className="w-3.5 h-3.5" />
+            )}
+            <span className="hidden lg:inline">Toàn màn hình</span>
+          </Button>
 
           <PopoverMenu
             align="right"
@@ -227,16 +256,15 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
                 variant="outline"
                 size="sm"
                 data-testid="catechist-tools-menu-btn"
-                title="Công cụ & Cài đặt nhanh"
+                title="Tùy chỉnh âm thanh & công cụ"
               >
                 <MoreHorizontal className="w-4 h-4" />
-                <span className="hidden sm:inline">Công cụ</span>
+                <span className="hidden sm:inline">Tùy chỉnh</span>
               </Button>
             }
           >
             {(close) => (
               <div className="space-y-3 text-xs">
-                {/* Quick Actions */}
                 <div className="space-y-1">
                   {isClassic && isRevealed && (
                     <button
@@ -245,9 +273,9 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
                         onHideAnswer();
                         close();
                       }}
-                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-slate-700 hover:bg-slate-100 text-left"
+                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-[#4A382B] hover:bg-[#F5E9D5] text-left"
                     >
-                      <EyeOff className="w-3.5 h-3.5 text-slate-500" />
+                      <EyeOff className="w-3.5 h-3.5 text-[#7A6352]" />
                       Ẩn lại đáp án vừa công bố
                     </button>
                   )}
@@ -259,10 +287,10 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
                         onResetTimer();
                         close();
                       }}
-                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-slate-700 hover:bg-slate-100 text-left"
+                      className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-[#4A382B] hover:bg-[#F5E9D5] text-left"
                     >
-                      <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
-                      Đặt lại đồng hồ (R)
+                      <RotateCcw className="w-3.5 h-3.5 text-[#7A6352]" />
+                      Đặt lại thời gian (R)
                     </button>
                   )}
 
@@ -272,14 +300,16 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
                       onToggleFullscreen();
                       close();
                     }}
-                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-slate-700 hover:bg-slate-100 text-left"
+                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-[#4A382B] hover:bg-[#F5E9D5] text-left"
                   >
                     {isFullscreen ? (
-                      <Minimize2 className="w-3.5 h-3.5 text-slate-500" />
+                      <Minimize2 className="w-3.5 h-3.5 text-[#7A6352]" />
                     ) : (
-                      <Maximize2 className="w-3.5 h-3.5 text-slate-500" />
+                      <Maximize2 className="w-3.5 h-3.5 text-[#7A6352]" />
                     )}
-                    {isFullscreen ? 'Thoát toàn màn hình (Esc)' : 'Toàn màn hình (F)'}
+                    {isFullscreen
+                      ? 'Thoát toàn màn hình (Esc)'
+                      : 'Toàn màn hình (F)'}
                   </button>
 
                   <button
@@ -288,21 +318,21 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
                       setShowShortcuts((v) => !v);
                       close();
                     }}
-                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-slate-700 hover:bg-slate-100 text-left"
+                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-[#4A382B] hover:bg-[#F5E9D5] text-left"
                   >
-                    <Keyboard className="w-3.5 h-3.5 text-slate-500" />
+                    <Keyboard className="w-3.5 h-3.5 text-[#7A6352]" />
                     Xem phím tắt điều khiển
                   </button>
                 </div>
 
                 {/* Audio & Effects */}
-                <div className="pt-2.5 border-t border-slate-100 space-y-2">
-                  <div className="flex items-center justify-between text-slate-700 font-semibold">
+                <div className="pt-2.5 border-t border-[#EFE3D2] space-y-2">
+                  <div className="flex items-center justify-between text-[#3D2C1E] font-semibold">
                     <span className="inline-flex items-center gap-1.5">
                       {settings.volume === 0 ? (
-                        <VolumeX className="w-3.5 h-3.5 text-rose-500" />
+                        <VolumeX className="w-3.5 h-3.5 text-[#A63434]" />
                       ) : (
-                        <Volume2 className="w-3.5 h-3.5 text-blue-600" />
+                        <Volume2 className="w-3.5 h-3.5 text-[#9A7438]" />
                       )}
                       Âm lượng
                     </span>
@@ -319,12 +349,12 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
                       audioManager.setVolume(v);
                       onUpdateSettings({ volume: v });
                     }}
-                    className="w-full accent-blue-600"
+                    className="w-full accent-[#5B4636]"
                   />
 
-                  <label className="flex items-center justify-between cursor-pointer font-medium text-slate-700">
+                  <label className="flex items-center justify-between cursor-pointer font-medium text-[#4A382B]">
                     <span className="inline-flex items-center gap-1.5">
-                      <Music className="w-3.5 h-3.5 text-slate-500" />
+                      <Music className="w-3.5 h-3.5 text-[#7A6352]" />
                       Nhạc nền nhẹ
                     </span>
                     <input
@@ -336,13 +366,13 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
                         if (enabled) audioManager.startBgm();
                         else audioManager.stopBgm();
                       }}
-                      className="rounded accent-blue-600 w-4 h-4"
+                      className="rounded accent-[#5B4636] w-4 h-4"
                     />
                   </label>
 
-                  <label className="flex items-center justify-between cursor-pointer font-medium text-slate-700">
+                  <label className="flex items-center justify-between cursor-pointer font-medium text-[#4A382B]">
                     <span className="inline-flex items-center gap-1.5">
-                      <Heart className="w-3.5 h-3.5 text-rose-500" />
+                      <Heart className="w-3.5 h-3.5 text-[#C26A7A]" />
                       Thiên Thần Nhỏ
                     </span>
                     <input
@@ -356,13 +386,13 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
                           },
                         })
                       }
-                      className="rounded accent-blue-600 w-4 h-4"
+                      className="rounded accent-[#5B4636] w-4 h-4"
                     />
                   </label>
 
-                  <label className="flex items-center justify-between cursor-pointer font-medium text-slate-700">
+                  <label className="flex items-center justify-between cursor-pointer font-medium text-[#4A382B]">
                     <span className="inline-flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                      <Sparkles className="w-3.5 h-3.5 text-[#9A7438]" />
                       Giảm chuyển động
                     </span>
                     <input
@@ -371,14 +401,14 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
                       onChange={(e) =>
                         onUpdateSettings({ reduceMotion: e.target.checked })
                       }
-                      className="rounded accent-blue-600 w-4 h-4"
+                      className="rounded accent-[#5B4636] w-4 h-4"
                     />
                   </label>
                 </div>
 
                 {/* Quick Liturgical Season Switch */}
-                <div className="pt-2.5 border-t border-slate-100">
-                  <label className="block font-semibold text-slate-700 mb-1">
+                <div className="pt-2.5 border-t border-[#EFE3D2]">
+                  <label className="block font-semibold text-[#3D2C1E] mb-1">
                     Mùa Phụng Vụ
                   </label>
                   <select
@@ -388,7 +418,7 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
                         liturgicalSeason: e.target.value as LiturgicalSeasonId,
                       })
                     }
-                    className="w-full h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800"
+                    className="w-full h-8 rounded-lg border border-[#DECBB2] bg-[#FFFCF7] px-2 text-xs font-medium text-[#3D2C1E]"
                   >
                     {Object.values(LITURGICAL_SEASONS).map((s) => (
                       <option key={s.id} value={s.id}>
@@ -397,24 +427,22 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
                     ))}
                   </select>
                 </div>
-
-                {/* Exit Action */}
-                <div className="pt-2 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      close();
-                      onExitGame();
-                    }}
-                    className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 px-3 py-2 font-semibold text-rose-700 transition-colors"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    Thoát trò chơi
-                  </button>
-                </div>
               </div>
             )}
           </PopoverMenu>
+
+          {isClassic && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onExitGame}
+              title="Thoát trò chơi"
+            >
+              <LogOut className="w-3.5 h-3.5 text-[#A63434]" />
+              <span className="hidden sm:inline">Thoát</span>
+            </Button>
+          )}
         </div>
       </div>
     </footer>

@@ -23,29 +23,34 @@ export const DeleteConfirmModal: React.FC<DeleteConfirmModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#2C1E14]/55 backdrop-blur-sm p-4"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="delete-confirm-title"
     >
-      <div className="relative w-full max-w-md rounded-3xl border-4 border-rose-200 bg-[#FFFDF7] p-6 shadow-2xl">
+      <div className="relative w-full max-w-md rounded-2xl border border-[#DECBB2] bg-[#FFFCF7] p-6 shadow-storybook-lg">
         <button
           type="button"
           onClick={onCancel}
-          className="absolute top-4 right-4 rounded-full bg-slate-100 p-2 text-slate-500 hover:bg-slate-200"
+          className="absolute top-4 right-4 rounded-lg bg-[#F5E9D5] p-1.5 text-[#5B4636] hover:bg-[#EAD8BA]"
           aria-label="Đóng"
         >
           <X className="w-4 h-4" />
         </button>
 
         <div className="flex flex-col items-center text-center">
-          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-100 text-rose-600">
-            <AlertTriangle className="w-8 h-8" />
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EFCBD1]/65 text-[#A63434] border border-[#DDA8B1]">
+            <AlertTriangle className="w-7 h-7" />
           </div>
-          <h3 id="delete-confirm-title" className="text-xl font-black text-slate-800 mb-2">
+          <h3
+            id="delete-confirm-title"
+            className="font-serif text-lg sm:text-xl font-bold text-[#3D2C1E] mb-2"
+          >
             {title}
           </h3>
-          <p className="text-sm text-slate-600 mb-6 leading-relaxed">{description}</p>
+          <p className="text-sm text-[#5B4636] mb-6 leading-relaxed">
+            {description}
+          </p>
 
           <div className="flex w-full gap-3">
             <Button

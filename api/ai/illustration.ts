@@ -54,6 +54,9 @@ const itemSchema = z.object({
   title: z.string().trim().min(1).max(200),
   content: z.string().trim().max(600).optional().default(''),
   style: z.enum(['bright', 'calm', 'simple']).optional().default('bright'),
+  template: z
+    .enum(['little-angel', 'bible-storybook', 'advent', 'easter'])
+    .optional(),
 });
 
 const requestSchema = z.object({
@@ -100,14 +103,26 @@ export function sanitizeSvgIllustration(rawSvg: string): string | null {
   if (!match) return null;
 
   let svg = match[0]
-    .replace(/<(script|foreignObject|iframe|object|embed|style|image|link|meta)[^>]*>[\s\S]*?<\/\1>/gi, '')
-    .replace(/<(script|foreignObject|iframe|object|embed|style|image|link|meta)[^>]*\/?>/gi, '')
+    .replace(
+      /<(script|foreignObject|iframe|object|embed|style|image|link|meta)[^>]*>[\s\S]*?<\/\1>/gi,
+      ''
+    )
+    .replace(
+      /<(script|foreignObject|iframe|object|embed|style|image|link|meta)[^>]*\/?>/gi,
+      ''
+    )
     .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/\s(?:xlink:)?href\s*=\s*(?:"(?:javascript:|data:|https?:)[^"]*"|'(?:javascript:|data:|https?:)[^']*')/gi, '')
+    .replace(
+      /\s(?:xlink:)?href\s*=\s*(?:"(?:javascript:|data:|https?:)[^"]*"|'(?:javascript:|data:|https?:)[^']*')/gi,
+      ''
+    )
     .replace(/<text[\s\S]*?<\/text>/gi, '')
     .trim();
 
-  if (!svg.toLowerCase().startsWith('<svg') || !svg.toLowerCase().endsWith('</svg>')) {
+  if (
+    !svg.toLowerCase().startsWith('<svg') ||
+    !svg.toLowerCase().endsWith('</svg>')
+  ) {
     return null;
   }
 
@@ -182,7 +197,9 @@ export function createIllustrationHandler(deps: Deps = {}) {
       if (!parsed.success) {
         sendJson(res, 400, {
           code: 'VALIDATION_ERROR',
-          error: parsed.error.issues[0]?.message || 'Dữ liệu tạo ảnh không hợp lệ.',
+          error:
+            parsed.error.issues[0]?.message ||
+            'Dữ liệu tạo ảnh không hợp lệ.',
         });
         return;
       }
@@ -193,6 +210,10 @@ export function createIllustrationHandler(deps: Deps = {}) {
       const catalogLines = Object.entries(CATECHISM_SCENE_CATALOG)
         .map(([id, desc]) => `- ${id}: ${desc}`)
         .join('\n');
+
+      const templateHint = items[0]?.template
+        ? `Mẫu trình chiếu đang chọn: ${items[0].template}.`
+        : '';
 
       const itemListText = items
         .map(
@@ -214,14 +235,16 @@ export function createIllustrationHandler(deps: Deps = {}) {
           {
             role: 'system',
             content: [
-              'Bạn là biên tập viên mỹ thuật Giáo lý Công giáo cho thiếu nhi.',
+              'Bạn là biên tập viên mỹ thuật Giáo lý Công giáo cho thiếu nhi theo phong cách Classic Catholic Storybook.',
               'Nhiệm vụ: Đọc kỹ tiêu đề và nội dung từng câu hỏi/slide giáo lý để chọn đúng 1 cảnh minh họa (scene) sát nghĩa nhất trong danh mục dưới đây, kèm bảng màu (palette) và biểu tượng phụ (accentSymbol) hài hòa.',
               'DANH MỤC CẢNH MINH HỌA:',
               catalogLines,
-              'Cố gắng chọn cảnh ĐÚNG NHẤT với nội dung cụ thể của từng mục (ví dụ: nói về nhà thờ -> church_reverence; nói về Rửa Tội/tên thánh/thánh bổn mạng -> baptism_patron; nói về Thánh Lễ -> holy_mass_eucharist; nói về Điều răn/Danh Thánh -> holy_name_glory; nói về Lời Chúa/Kinh Thánh -> open_bible_word; nói về cầu nguyện -> praying_child).',
-              'BẮT BUỘC ĐA DẠNG: Mỗi mục phải chọn một cảnh (scene) KHÁC NHAU (không lặp lại scene khi số mục <= 12), đồng thời phối palette và accentSymbol khác nhau để không có 2 ảnh nào giống hệt nhau.',
+              templateHint,
+              'BẮT BUỘC ĐA DẠNG: Mỗi mục phải chọn một cảnh (scene) KHÁC NHAU (không lặp lại scene khi số mục <= 15), đồng thời phối palette và accentSymbol khác nhau để không có 2 ảnh nào giống nhau.',
               'Trả đúng JSON theo schema với đủ tất cả các id.',
-            ].join('\n'),
+            ]
+              .filter(Boolean)
+              .join('\n'),
           },
           {
             role: 'user',
@@ -234,18 +257,22 @@ export function createIllustrationHandler(deps: Deps = {}) {
       if (!output.success) {
         sendJson(res, 502, {
           code: 'AI_SCHEMA_INVALID',
-          error: 'AI trả dữ liệu chọn ảnh minh họa chưa hợp lệ. Vui lòng thử lại.',
+          error:
+            'AI trả dữ liệu chọn ảnh minh họa chưa hợp lệ. Vui lòng thử lại.',
         });
         return;
       }
 
-      const byId = new Map(output.data.illustrations.map((entry) => [entry.id, entry]));
+      const byId = new Map(
+        output.data.illustrations.map((entry) => [entry.id, entry])
+      );
       const usedScenes = new Set<CatechismSceneId>();
       const usedCombos = new Set<string>();
 
       const results = items.map((item, idx) => {
         const chosen = byId.get(item.id);
-        let scene: CatechismSceneId = chosen?.scene ?? SCENE_IDS[idx % SCENE_IDS.length];
+        let scene: CatechismSceneId =
+          chosen?.scene ?? SCENE_IDS[idx % SCENE_IDS.length];
         if (usedScenes.has(scene) && usedScenes.size < SCENE_IDS.length) {
           const fallbackUnused = SCENE_IDS.find((s) => !usedScenes.has(s));
           if (fallbackUnused) scene = fallbackUnused;
@@ -253,24 +280,30 @@ export function createIllustrationHandler(deps: Deps = {}) {
         usedScenes.add(scene);
 
         let palette: ScenePaletteId =
-          chosen?.palette ??
-          PALETTE_IDS[idx % PALETTE_IDS.length];
+          chosen?.palette ?? PALETTE_IDS[idx % PALETTE_IDS.length];
         let accent: AccentSymbolId =
-          chosen?.accentSymbol ??
-          ACCENT_IDS[idx % ACCENT_IDS.length];
+          chosen?.accentSymbol ?? ACCENT_IDS[idx % ACCENT_IDS.length];
 
-        // Guarantee every item in the batch produces a strictly distinct (scene, palette, accent) combination
         let comboKey = `${scene}:${palette}:${accent}`;
         let step = 0;
-        while (usedCombos.has(comboKey) && step < PALETTE_IDS.length * ACCENT_IDS.length) {
+        while (
+          usedCombos.has(comboKey) &&
+          step < PALETTE_IDS.length * ACCENT_IDS.length
+        ) {
           palette = PALETTE_IDS[(idx + step + 1) % PALETTE_IDS.length];
-          accent = ACCENT_IDS[(idx + Math.floor((step + 1) / PALETTE_IDS.length)) % ACCENT_IDS.length];
+          accent =
+            ACCENT_IDS[
+              (idx + Math.floor((step + 1) / PALETTE_IDS.length)) %
+                ACCENT_IDS.length
+            ];
           comboKey = `${scene}:${palette}:${accent}`;
           step++;
         }
         usedCombos.add(comboKey);
 
-        const svg = sanitizeSvgIllustration(renderCatechismSceneSvg(scene, palette, accent));
+        const svg = sanitizeSvgIllustration(
+          renderCatechismSceneSvg(scene, palette, accent)
+        );
         return {
           id: item.id,
           scene,

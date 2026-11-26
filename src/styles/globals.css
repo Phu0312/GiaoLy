@@ -4,21 +4,28 @@
 
 @layer base {
   :root {
-    --canvas: #F8F7F4;
-    --surface: #FFFFFF;
-    --border: #E2E8F0;
-    --primary: #2563EB;
-    --primary-hover: #1D4ED8;
-    --secondary: #F1F5F9;
-    --text-primary: #0F172A;
-    --text-secondary: #475569;
-    --success: #059669;
-    --warning: #D97706;
-    --danger: #DC2626;
+    --canvas: #FFF9EE;
+    --paper: #F5E9D5;
+    --surface: #FFFCF7;
+    --border: #E5D5BE;
+    --primary: #5B4636;
+    --primary-hover: #463528;
+    --secondary: #F5E9D5;
+    --gold: #C7A46A;
+    --text-primary: #3D2C1E;
+    --text-secondary: #5B4636;
+    --text-muted: #7A6352;
+    --pastel-blue: #B9DDEB;
+    --sage-green: #C7D9B7;
+    --dusty-pink: #EFCBD1;
+    --butter-yellow: #F5DE9B;
+    --success: #3B6E45;
+    --warning: #9A631A;
+    --danger: #A63434;
   }
 
   body {
-    font-family: 'Be Vietnam Pro', 'Nunito', system-ui, -apple-system, sans-serif;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     background-color: var(--canvas);
     color: var(--text-primary);
     overflow-x: hidden;
@@ -26,27 +33,52 @@
 }
 
 @layer components {
-  .ui-heading {
-    @apply text-xl sm:text-2xl font-bold tracking-tight text-slate-900;
+  /* Typography Scale (2 Primary Fonts: Lora Serif + Be Vietnam Pro Sans) */
+  .sb-display {
+    @apply font-serif text-2xl sm:text-3xl md:text-[2.15rem] font-bold tracking-tight text-[#3D2C1E] leading-tight;
   }
-  .ui-subheading {
-    @apply text-base sm:text-lg font-semibold tracking-tight text-slate-800;
+  .ui-heading,
+  .sb-h1 {
+    @apply font-serif text-xl sm:text-2xl font-bold tracking-tight text-[#3D2C1E];
   }
-  .ui-body {
-    @apply text-sm font-normal text-slate-600 leading-relaxed;
+  .ui-subheading,
+  .sb-h2 {
+    @apply font-serif text-lg sm:text-xl font-bold text-[#3D2C1E];
   }
-  .ui-caption {
-    @apply text-xs font-medium text-slate-500;
+  .sb-h3 {
+    @apply font-sans text-base font-bold text-[#3D2C1E];
   }
+  .ui-body,
+  .sb-body {
+    @apply font-sans text-sm font-normal text-[#5B4636] leading-relaxed;
+  }
+  .ui-caption,
+  .sb-caption {
+    @apply font-sans text-xs font-medium text-[#7A6352];
+  }
+
+  /* Game Typography (High legibility, never decorative script) */
   .game-question {
-    @apply font-bold text-slate-900 tracking-tight;
+    @apply font-sans font-extrabold text-[#3D2C1E] tracking-tight;
   }
   .game-answer {
-    @apply font-semibold text-slate-800 leading-snug;
+    @apply font-sans font-bold text-[#3D2C1E] leading-snug;
+  }
+
+  /* Catechist Area Surfaces & Controls */
+  .sb-card {
+    @apply rounded-2xl border border-[#E5D5BE] bg-[#FFFCF7];
+    box-shadow: 0 2px 10px -2px rgba(91, 70, 54, 0.08), 0 1px 3px -1px rgba(91, 70, 54, 0.05);
+  }
+  .sb-paper-panel {
+    @apply rounded-2xl border border-[#E2CEB2] bg-[#F5E9D5]/65;
+  }
+  .sb-input {
+    @apply w-full rounded-xl border border-[#DCC9B0] bg-[#FFFEFA] px-3.5 py-2 text-sm text-[#3D2C1E] placeholder:text-[#9A8573] transition-colors focus:border-[#8F6D48] focus:outline-none focus:ring-2 focus:ring-[#F5DE9B]/70;
   }
 }
 
-/* Custom subtle scrollbar */
+/* Warm subtle scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -57,12 +89,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #D9C6AE;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #BFA688;
 }
 
 /* Reduced motion support */

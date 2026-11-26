@@ -50,10 +50,10 @@ export const AngelMascotWidget: React.FC<AngelMascotWidgetProps> = ({
         ? 'top-16 right-4 flex-row-reverse'
         : `${bottomClass} right-4 flex-row-reverse`;
 
-  const sizePx = config.size === 'sm' ? 76 : config.size === 'lg' ? 108 : 90;
+  const sizePx = config.size === 'sm' ? 74 : config.size === 'lg' ? 104 : 88;
   const showBubble = config.showDialogue && !bubbleDismissed;
 
-  const fallbackSvg = (
+  const angelSvg = (
     <LittleAngelMascot
       className="w-full h-full"
       mood={
@@ -69,9 +69,8 @@ export const AngelMascotWidget: React.FC<AngelMascotWidgetProps> = ({
   return (
     <div
       data-testid="angel-mascot-widget"
-      className={`fixed z-30 flex items-end gap-2.5 pointer-events-none select-none ${positionClasses}`}
+      className={`fixed z-20 hidden 2xl:flex items-end gap-2.5 pointer-events-none select-none ${positionClasses}`}
     >
-      {/* Interactive 3D / 2D Angel Mascot */}
       <button
         type="button"
         onClick={() => {
@@ -82,20 +81,17 @@ export const AngelMascotWidget: React.FC<AngelMascotWidgetProps> = ({
         style={{ width: sizePx, height: sizePx }}
         className="pointer-events-auto relative rounded-full focus:outline-none hover:scale-105 transition-transform"
       >
-        <div className="w-full h-full">
-          {fallbackSvg}
-        </div>
+        <div className="w-full h-full">{angelSvg}</div>
         <span className="sr-only">{ANGEL_MOOD_LABELS[mood]}</span>
       </button>
 
-      {/* Clean Minimal Speech Bubble */}
       {showBubble ? (
         <div
           data-testid="angel-speech-bubble"
-          className="pointer-events-auto relative max-w-[230px] sm:max-w-[260px] rounded-xl bg-white/95 backdrop-blur-md px-3.5 py-2.5 shadow-md border border-slate-200 text-slate-800"
+          className="pointer-events-auto relative max-w-[220px] rounded-2xl bg-[#FFFCF7]/95 backdrop-blur-md px-3.5 py-2.5 shadow-storybook border border-[#DECAB0] text-[#3D2C1E]"
         >
           <div className="flex items-center justify-between gap-2 mb-1">
-            <span className="text-[11px] font-bold text-blue-600">
+            <span className="font-serif text-[11px] font-bold text-[#9A7438]">
               Thiên Thần Nhỏ
             </span>
             <button
@@ -104,13 +100,13 @@ export const AngelMascotWidget: React.FC<AngelMascotWidgetProps> = ({
                 setBubbleDismissed(true);
                 onToggleDialogue?.(false);
               }}
-              className="text-slate-400 hover:text-slate-600 p-0.5 rounded"
+              className="text-[#9A8573] hover:text-[#3D2C1E] p-0.5 rounded"
               title="Ẩn lời thoại"
             >
               <VolumeX className="w-3.5 h-3.5" />
             </button>
           </div>
-          <p className="text-xs sm:text-sm font-medium leading-snug text-slate-700">
+          <p className="text-xs font-medium leading-snug text-[#5B4636]">
             {message}
           </p>
         </div>
@@ -121,7 +117,7 @@ export const AngelMascotWidget: React.FC<AngelMascotWidgetProps> = ({
             setBubbleDismissed(false);
             onToggleDialogue?.(true);
           }}
-          className="pointer-events-auto mb-2 rounded-full bg-white/95 p-2 text-blue-600 shadow border border-slate-200 hover:bg-slate-50"
+          className="pointer-events-auto mb-2 rounded-full bg-[#FFFCF7] p-2 text-[#9A7438] shadow-storybook border border-[#DECAB0] hover:bg-[#F5E9D5]"
           title="Hiện lời thoại Thiên Thần Nhỏ"
         >
           <MessageCircle className="w-4 h-4" />

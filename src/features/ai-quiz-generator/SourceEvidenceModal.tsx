@@ -48,23 +48,23 @@ export const SourceEvidenceModal: React.FC<SourceEvidenceModalProps> = ({
   return (
     <div
       data-testid="source-evidence-modal"
-      className="fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-50 bg-[#2C1E14]/60 flex items-center justify-center p-3 sm:p-4"
       onClick={onClose}
     >
       <div
         className={`w-full ${
           hasImagePreview ? 'max-w-4xl' : 'max-w-2xl'
-        } max-h-[90vh] overflow-hidden rounded-2xl bg-white shadow-2xl border border-slate-200 flex flex-col`}
+        } max-h-[90vh] overflow-hidden rounded-2xl bg-[#FFFCF7] shadow-storybook-lg border border-[#DECBB2] flex flex-col`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 sm:px-5 py-3.5">
+        <div className="flex items-center justify-between gap-3 border-b border-[#EFE3D2] bg-[#F5E9D5]/60 px-4 sm:px-5 py-3.5">
           <div className="flex items-center gap-2.5 min-w-0">
-            <BookOpen className="w-5 h-5 text-blue-600 shrink-0" />
+            <BookOpen className="w-5 h-5 text-[#9A7438] shrink-0" />
             <div className="min-w-0">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+              <h3 className="font-serif text-sm sm:text-base font-bold text-[#3D2C1E] truncate">
                 Đối chiếu nguồn bài học
               </h3>
-              <p className="text-xs text-slate-500 truncate">
+              <p className="text-xs text-[#7A6352] truncate">
                 {librarySource
                   ? `Bài ${librarySource[1]} • Slide ${librarySource[2]}`
                   : matchedExtractedPage?.lessonTitle
@@ -102,7 +102,7 @@ export const SourceEvidenceModal: React.FC<SourceEvidenceModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Đóng xem nguồn"
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+              className="rounded-lg p-1.5 text-[#5B4636] hover:bg-[#F5E9D5]"
             >
               <X className="w-5 h-5" />
             </button>
@@ -114,36 +114,43 @@ export const SourceEvidenceModal: React.FC<SourceEvidenceModalProps> = ({
             hasImagePreview ? 'lg:grid-cols-12' : ''
           } gap-4`}
         >
-          <div className={hasImagePreview ? 'lg:col-span-7 space-y-3.5' : 'space-y-3.5'}>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-1">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <div
+            className={
+              hasImagePreview ? 'lg:col-span-7 space-y-3.5' : 'space-y-3.5'
+            }
+          >
+            <div className="rounded-xl border border-[#E5D5BE] bg-[#FFF9EE] p-3.5 space-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#7A6352]">
                 Câu hỏi đang đối chiếu
               </p>
-              <p className="text-sm font-bold text-slate-900">
+              <p className="text-sm font-bold text-[#3D2C1E]">
                 {question.content}
               </p>
             </div>
 
-            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 space-y-1">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">
+            <div className="rounded-xl border border-[#DFC06B] bg-[#F5DE9B]/45 p-3.5 space-y-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#7A5416]">
                 Đoạn trích dẫn AI tham chiếu
               </p>
-              <p className="text-sm text-amber-950 italic">
+              <p className="text-sm text-[#3D2C1E] italic">
                 &ldquo;
                 {question.sourceExcerpt || 'Chưa có đoạn trích cụ thể'}
                 &rdquo;
               </p>
               {!question.evidenceVerified && (
-                <p className="text-xs font-medium text-amber-800 pt-1">
-                  Giáo lý viên vui lòng đối chiếu với nội dung bài học bên dưới trước khi duyệt.
+                <p className="text-xs font-medium text-[#7A5416] pt-1">
+                  Giáo lý viên vui lòng đối chiếu với nội dung bài học bên dưới
+                  trước khi duyệt.
                 </p>
               )}
             </div>
 
             {matchedExtractedPage && (
-              <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
-                <p className="text-xs font-bold text-slate-800">
-                  Nội dung nguồn — {matchedExtractedPage.lessonTitle || `Bài ${matchedExtractedPage.pageNumber}`}
+              <div className="rounded-xl border border-[#E5D5BE] bg-[#FFFCF7] p-3.5 space-y-2">
+                <p className="text-xs font-bold text-[#3D2C1E]">
+                  Nội dung nguồn —{' '}
+                  {matchedExtractedPage.lessonTitle ||
+                    `Bài ${matchedExtractedPage.pageNumber}`}
                 </p>
                 <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                   {matchedExtractedPage.blocks.map((block) => {
@@ -153,11 +160,11 @@ export const SourceEvidenceModal: React.FC<SourceEvidenceModalProps> = ({
                         key={block.id}
                         className={`rounded-lg p-2.5 text-xs border whitespace-pre-wrap ${
                           isMatchedBlock
-                            ? 'bg-blue-50 border-blue-400 text-slate-900 font-medium'
-                            : 'bg-slate-50 border-slate-200 text-slate-700'
+                            ? 'bg-[#B9DDEB]/45 border-[#7CB4CB] text-[#234354] font-medium'
+                            : 'bg-[#FFF9EE] border-[#EFE3D2] text-[#5B4636]'
                         }`}
                       >
-                        <span className="font-mono text-[10px] text-slate-500 mr-1.5">
+                        <span className="font-mono text-[10px] text-[#7A6352] mr-1.5">
                           [{block.id}]
                         </span>
                         <span>{block.text}</span>
@@ -171,10 +178,11 @@ export const SourceEvidenceModal: React.FC<SourceEvidenceModalProps> = ({
 
           {hasImagePreview && matchedImagePage && (
             <div className="lg:col-span-5 space-y-2">
-              <p className="text-xs font-bold text-slate-700">
-                Ảnh trang {matchedImagePage.pageNumber} ({matchedImagePage.sourceFileName})
+              <p className="text-xs font-bold text-[#5B4636]">
+                Ảnh trang {matchedImagePage.pageNumber} (
+                {matchedImagePage.sourceFileName})
               </p>
-              <div className="rounded-xl border border-slate-200 bg-slate-100 p-2 flex items-center justify-center min-h-[240px] max-h-[440px] overflow-hidden">
+              <div className="rounded-xl border border-[#E5D5BE] bg-[#FFF9EE] p-2 flex items-center justify-center min-h-[240px] max-h-[440px] overflow-hidden">
                 <img
                   src={
                     matchedImagePage.imageDataUrl ||
@@ -188,7 +196,7 @@ export const SourceEvidenceModal: React.FC<SourceEvidenceModalProps> = ({
           )}
         </div>
 
-        <div className="border-t border-slate-200 px-4 sm:px-5 py-3 flex justify-end">
+        <div className="border-t border-[#EFE3D2] px-4 sm:px-5 py-3 flex justify-end">
           <Button type="button" variant="outline" onClick={onClose}>
             Đóng
           </Button>

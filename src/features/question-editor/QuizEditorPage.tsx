@@ -90,10 +90,10 @@ function createEmptyQuestion(): EditableQuestionItem {
 const DRAFT_STORAGE_KEY = 'little_faith_editor_draft_v1';
 
 const OPTION_BADGES: Record<OptionKey, string> = {
-  A: 'bg-blue-600 text-white',
-  B: 'bg-rose-600 text-white',
-  C: 'bg-amber-500 text-white',
-  D: 'bg-violet-600 text-white',
+  A: 'bg-[#B9DDEB] text-[#234354] border border-[#8CBAD0]',
+  B: 'bg-[#EFCBD1] text-[#5C2D36] border border-[#DAA3AD]',
+  C: 'bg-[#F5DE9B] text-[#543D14] border border-[#DFC06B]',
+  D: 'bg-[#C7D9B7] text-[#284A24] border border-[#A5BF90]',
 };
 
 export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
@@ -104,7 +104,6 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
   onAddCustomCategory,
   onBack,
 }) => {
-  // Quiz Metadata state
   const [title, setTitle] = useState(initialQuiz?.title ?? '');
   const [description, setDescription] = useState(initialQuiz?.description ?? '');
   const [category, setCategory] = useState(
@@ -120,13 +119,11 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
     initialQuiz?.difficulty ?? 'Dễ'
   );
 
-  // Expandable sections (keep core editor ultra-clean)
   const [showMetaDetails, setShowMetaDetails] = useState(false);
   const [showAdvancedQuestion, setShowAdvancedQuestion] = useState(false);
   const [showCustomCategoryInput, setShowCustomCategoryInput] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
 
-  // Questions state
   const [questions, setQuestions] = useState<EditableQuestionItem[]>(() => {
     if (initialQuiz && initialQuiz.questions.length > 0) {
       return initialQuiz.questions.map((q) => ({
@@ -156,7 +153,6 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Auto-save draft to localStorage whenever form changes
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
@@ -204,8 +200,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
     : { valid: false, errors: {} };
 
   const selectedCoverLabel =
-    PRESET_COVERS.find((p) => p.url === coverImage)?.label ||
-    'Ảnh tải lên';
+    PRESET_COVERS.find((p) => p.url === coverImage)?.label || 'Ảnh tải lên';
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -382,9 +377,9 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
   );
 
   return (
-    <div className="min-h-screen bg-[#F8F7F4] text-slate-900">
+    <div className="min-h-screen bg-[#FFF9EE] text-[#3D2C1E]">
       {/* Sticky Minimal Top Header */}
-      <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-slate-200">
+      <header className="sticky top-0 z-30 h-16 bg-[#FFFCF7]/95 backdrop-blur border-b border-[#E5D5BE]">
         <div className="mx-auto max-w-6xl h-full px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Button type="button" variant="outline" size="sm" onClick={onBack}>
@@ -393,17 +388,17 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
             </Button>
 
             <div className="min-w-0">
-              <h1 className="text-sm sm:text-base font-bold text-slate-900 truncate">
+              <h1 className="font-serif text-sm sm:text-base font-bold text-[#3D2C1E] truncate">
                 {initialQuiz ? 'Chỉnh sửa bộ câu hỏi' : 'Tạo bộ câu hỏi mới'}
               </h1>
-              <div className="flex items-center gap-2 text-xs text-slate-500">
+              <div className="flex items-center gap-2 text-xs text-[#7A6352]">
                 <span>
                   {validCount}/{questions.length} câu hợp lệ
                 </span>
                 {saveMessage && (
                   <>
                     <span>•</span>
-                    <span className="inline-flex items-center gap-1 text-emerald-600 font-medium">
+                    <span className="inline-flex items-center gap-1 text-[#3B6E45] font-medium">
                       <CheckCircle2 className="w-3 h-3" />
                       {saveMessage}
                     </span>
@@ -423,16 +418,16 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
               }
             >
               {(close) => (
-                <div className="text-xs font-medium text-slate-700 space-y-0.5">
+                <div className="text-xs font-medium text-[#4A382B] space-y-0.5">
                   <button
                     type="button"
                     onClick={() => {
                       close();
                       setPreviewIndex(activeIndex);
                     }}
-                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-slate-100 text-left"
+                    className="w-full flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-[#F5E9D5] text-left"
                   >
-                    <Eye className="w-3.5 h-3.5 text-slate-500" />
+                    <Eye className="w-3.5 h-3.5 text-[#7A6352]" />
                     Xem trước Câu {activeIndex + 1}
                   </button>
                 </div>
@@ -465,26 +460,25 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
       </header>
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6 py-6 space-y-5">
-        {/* Error Alert Banner */}
         {errorMessage && (
           <div
             role="alert"
-            className="flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800"
+            className="flex items-center gap-2.5 rounded-xl border border-[#DDA8B1] bg-[#EFCBD1]/55 px-4 py-3 text-sm font-semibold text-[#7A222E]"
           >
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-[#A63434] shrink-0" />
             <span>{errorMessage}</span>
           </div>
         )}
 
         {/* Compact Quiz Info Bar + Expandable Cover / Details */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
+        <section className="sb-card p-4 sm:p-5 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
             <div className="md:col-span-5">
               <label
                 htmlFor="quiz-title-input"
-                className="block text-xs font-semibold text-slate-700 mb-1"
+                className="block text-xs font-semibold text-[#5B4636] mb-1"
               >
-                Tên bộ câu hỏi <span className="text-rose-500">*</span>
+                Tên bộ câu hỏi <span className="text-[#A63434]">*</span>
               </label>
               <input
                 id="quiz-title-input"
@@ -492,7 +486,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Ví dụ: Đố vui Giáo lý Khai Tâm"
-                className="w-full h-10 rounded-xl border border-slate-200 px-3.5 text-sm font-semibold text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                className="sb-input h-10 font-semibold"
               />
             </div>
 
@@ -500,14 +494,14 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
               <div className="flex items-center justify-between mb-1">
                 <label
                   htmlFor="quiz-category-select"
-                  className="block text-xs font-semibold text-slate-700"
+                  className="block text-xs font-semibold text-[#5B4636]"
                 >
-                  Chủ đề <span className="text-rose-500">*</span>
+                  Chủ đề <span className="text-[#A63434]">*</span>
                 </label>
                 <button
                   type="button"
                   onClick={() => setShowCustomCategoryInput((v) => !v)}
-                  className="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"
+                  className="text-xs font-semibold text-[#9A7438] hover:underline inline-flex items-center gap-1"
                 >
                   <FolderPlus className="w-3 h-3" />
                   Tạo chủ đề mới
@@ -521,7 +515,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                     value={newCategoryName}
                     onChange={(e) => setNewCategoryName(e.target.value)}
                     placeholder="Tên chủ đề mới..."
-                    className="flex-1 h-10 rounded-xl border border-blue-300 px-3 text-sm font-medium focus:outline-none"
+                    className="sb-input flex-1 h-10"
                   />
                   <Button
                     type="button"
@@ -537,7 +531,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                   id="quiz-category-select"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 focus:border-blue-500 focus:outline-none"
+                  className="sb-input h-10 font-medium"
                 >
                   {Array.from(
                     new Set([...DEFAULT_CATEGORIES, ...categories, category])
@@ -556,12 +550,12 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                   src={coverImage || CUTE_ILLUSTRATIONS.jesusGoodShepherd}
                   alt={`Demo ảnh đại diện: ${selectedCoverLabel}`}
                   data-testid="cover-image-preview"
-                  className="h-10 w-14 shrink-0 rounded-lg object-cover border border-slate-200"
+                  className="h-10 w-14 shrink-0 rounded-lg object-cover border border-[#DECBB2]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowMetaDetails((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DECBB2] bg-[#F5E9D5]/70 hover:bg-[#F5E9D5] px-3 py-2 text-xs font-semibold text-[#4A382B] transition-colors"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   <span>Ảnh bìa & Chi tiết</span>
@@ -576,12 +570,12 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
           </div>
 
           {showMetaDetails && (
-            <div className="pt-4 border-t border-slate-100 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="pt-4 border-t border-[#EFE3D2] grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
               <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
                   <label
                     htmlFor="quiz-desc-input"
-                    className="block text-xs font-semibold text-slate-700 mb-1"
+                    className="block text-xs font-semibold text-[#5B4636] mb-1"
                   >
                     Mô tả ngắn
                   </label>
@@ -591,11 +585,11 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Giới thiệu ngắn gọn nội dung bộ câu hỏi..."
-                    className="w-full h-9 rounded-lg border border-slate-200 px-3 text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
+                    className="sb-input h-9"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-[#5B4636] mb-1">
                     Độ tuổi đề xuất
                   </label>
                   <select
@@ -603,7 +597,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                     onChange={(e) =>
                       setRecommendedAge(e.target.value as AgeGroup)
                     }
-                    className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800"
+                    className="sb-input h-9 text-xs font-medium"
                   >
                     <option value="7–10 tuổi (Chung)">7–10 tuổi (Chung)</option>
                     <option value="7–8 tuổi (Khai tâm)">7–8 tuổi (Khai tâm)</option>
@@ -612,7 +606,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-[#5B4636] mb-1">
                     Độ khó chung
                   </label>
                   <select
@@ -620,7 +614,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                     onChange={(e) =>
                       setDifficulty(e.target.value as DifficultyLevel)
                     }
-                    className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800"
+                    className="sb-input h-9 text-xs font-medium"
                   >
                     <option value="Dễ">Dễ</option>
                     <option value="Trung bình">Trung bình</option>
@@ -631,10 +625,10 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
 
               <div className="lg:col-span-6 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-700">
+                  <span className="text-xs font-semibold text-[#5B4636]">
                     Chọn ảnh đại diện ({selectedCoverLabel})
                   </span>
-                  <label className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1">
+                  <label className="cursor-pointer text-xs font-semibold text-[#9A7438] hover:underline inline-flex items-center gap-1">
                     <ImageIcon className="w-3.5 h-3.5" />
                     Tải ảnh riêng
                     <input
@@ -655,8 +649,8 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                         onClick={() => setCoverImage(preset.url)}
                         className={`rounded-lg border p-1 text-center transition-colors ${
                           isSelected
-                            ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600'
-                            : 'border-slate-200 bg-white hover:border-slate-300'
+                            ? 'border-[#5B4636] bg-[#F5E9D5] ring-1 ring-[#5B4636]'
+                            : 'border-[#DECBB2] bg-[#FFFCF7] hover:border-[#C7A46A]'
                         }`}
                       >
                         <img
@@ -664,7 +658,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                           alt={preset.label}
                           className="h-9 w-full rounded object-cover"
                         />
-                        <span className="mt-1 block text-[10px] font-medium text-slate-700 truncate">
+                        <span className="mt-1 block text-[10px] font-medium text-[#5B4636] truncate">
                           {preset.label}
                         </span>
                       </button>
@@ -676,16 +670,16 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
           )}
         </section>
 
-        {/* Clean 2-Column Workspace: Left Question List + Right Focused Question Form */}
+        {/* Clean 2-Column Workspace */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left Panel: Question List */}
-          <aside className="lg:col-span-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+          <aside className="lg:col-span-4 sb-card p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-bold text-slate-900">
+                <h2 className="text-sm font-bold text-[#3D2C1E]">
                   Danh sách câu hỏi ({questions.length})
                 </h2>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-[#7A6352]">
                   Kéo thả để sắp xếp lại thứ tự
                 </p>
               </div>
@@ -728,19 +722,19 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
           </aside>
 
           {/* Right Panel: Focused Question Editor */}
-          <main className="lg:col-span-8 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-5">
+          <main className="lg:col-span-8 sb-card p-5 sm:p-6 space-y-5">
             {activeQuestion && (
               <>
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div className="flex items-center justify-between border-b border-[#EFE3D2] pb-3">
                   <div className="flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#5B4636] text-sm font-bold text-[#FFF9EE]">
                       {activeIndex + 1}
                     </span>
                     <div>
-                      <h2 className="text-base font-bold text-slate-900">
+                      <h2 className="font-serif text-base font-bold text-[#3D2C1E]">
                         Câu hỏi số {activeIndex + 1}
                       </h2>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-[#7A6352]">
                         Đáp án đúng hiện tại: {activeQuestion.correctAnswer}
                       </p>
                     </div>
@@ -761,9 +755,9 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                 <div>
                   <label
                     htmlFor="question-content-input"
-                    className="block text-xs font-semibold text-slate-700 mb-1.5"
+                    className="block text-xs font-semibold text-[#5B4636] mb-1.5"
                   >
-                    Nội dung câu hỏi <span className="text-rose-500">*</span>
+                    Nội dung câu hỏi <span className="text-[#A63434]">*</span>
                   </label>
                   <textarea
                     id="question-content-input"
@@ -773,10 +767,10 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                       updateActiveQuestion({ content: e.target.value })
                     }
                     placeholder="Nhập câu hỏi giáo lý rõ ràng cho các em thiếu nhi..."
-                    className="w-full rounded-xl border border-slate-200 bg-white p-3.5 text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
+                    className="sb-input p-3.5 text-base font-semibold placeholder:font-normal"
                   />
                   {activeValidation.errors.content && (
-                    <p className="mt-1 text-xs font-medium text-rose-600">
+                    <p className="mt-1 text-xs font-medium text-[#A63434]">
                       {activeValidation.errors.content}
                     </p>
                   )}
@@ -784,9 +778,9 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
 
                 {/* 4 Clean Answer Options */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-2">
+                  <label className="block text-xs font-semibold text-[#5B4636] mb-2">
                     Bốn đáp án & Chọn 1 đáp án đúng{' '}
-                    <span className="text-rose-500">*</span>
+                    <span className="text-[#A63434]">*</span>
                   </label>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -808,8 +802,8 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                           key={opt.key}
                           className={`rounded-xl border p-3 transition-colors ${
                             isCorrect
-                              ? 'border-emerald-500 bg-emerald-50/40 ring-1 ring-emerald-500'
-                              : 'border-slate-200 bg-slate-50/50'
+                              ? 'border-[#5E8D56] bg-[#C7D9B7]/35 ring-1 ring-[#5E8D56]'
+                              : 'border-[#DECBB2] bg-[#FFF9EE]/65'
                           }`}
                         >
                           <div className="flex items-center justify-between mb-2">
@@ -827,8 +821,8 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                               aria-label={`Chọn ${opt.key} làm đáp án đúng`}
                               className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors ${
                                 isCorrect
-                                  ? 'bg-emerald-600 text-white'
-                                  : 'bg-white text-slate-600 border border-slate-200 hover:border-emerald-400 hover:text-emerald-700'
+                                  ? 'bg-[#3B6E45] text-[#FFF9EE]'
+                                  : 'bg-[#FFFCF7] text-[#5B4636] border border-[#DECBB2] hover:border-[#5E8D56] hover:text-[#284A24]'
                               }`}
                             >
                               <CheckCircle2 className="w-3 h-3" />
@@ -846,10 +840,10 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                             }
                             placeholder={`Nhập đáp án ${opt.key}...`}
                             aria-label={`Nội dung đáp án ${opt.key}`}
-                            className="w-full h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 focus:border-blue-500 focus:outline-none"
+                            className="sb-input h-9 font-medium"
                           />
                           {errMsg && (
-                            <p className="mt-1 text-[11px] font-medium text-rose-600">
+                            <p className="mt-1 text-[11px] font-medium text-[#A63434]">
                               {errMsg}
                             </p>
                           )}
@@ -861,7 +855,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
 
                 {/* Explanation (Optional) */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-[#5B4636] mb-1.5">
                     Lời giải thích khi công bố đáp án (tùy chọn)
                   </label>
                   <input
@@ -871,47 +865,47 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                       updateActiveQuestion({ explanation: e.target.value })
                     }
                     placeholder="Ví dụ: Chúa Giêsu sinh ra tại hang đá Bêlem..."
-                    className="w-full h-10 rounded-xl border border-slate-200 px-3.5 text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
+                    className="sb-input h-10"
                   />
                 </div>
 
-                {/* Live Question Image Strip if an image is already set (even when collapsed) */}
-                {activeQuestion.imageUrl && !showAdvancedQuestion && !hasAdvancedValues && (
-                  <img
-                    src={activeQuestion.imageUrl}
-                    alt="Demo hình minh họa câu hỏi"
-                    data-testid="question-image-preview"
-                    className="h-16 rounded-lg border border-slate-200 object-contain"
-                  />
-                )}
+                {activeQuestion.imageUrl &&
+                  !showAdvancedQuestion &&
+                  !hasAdvancedValues && (
+                    <img
+                      src={activeQuestion.imageUrl}
+                      alt="Demo hình minh họa câu hỏi"
+                      data-testid="question-image-preview"
+                      className="h-16 rounded-lg border border-[#DECBB2] object-contain"
+                    />
+                  )}
 
-                {/* Collapsible Advanced Options (Image, Bible Verse, Difficulty, Points) */}
-                <div className="rounded-xl border border-slate-200 bg-slate-50/60">
+                {/* Collapsible Advanced Options */}
+                <div className="rounded-xl border border-[#DECBB2] bg-[#FFF9EE]/70">
                   <button
                     type="button"
                     onClick={() => setShowAdvancedQuestion((v) => !v)}
-                    className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100/70 rounded-xl transition-colors"
+                    className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-[#5B4636] hover:bg-[#F5E9D5]/60 rounded-xl transition-colors"
                   >
                     <span>
                       Tùy chọn nâng cao (Hình minh họa, Trích dẫn Kinh Thánh, Độ khó)
                     </span>
                     {showAdvancedQuestion || hasAdvancedValues ? (
-                      <ChevronUp className="w-4 h-4 text-slate-500" />
+                      <ChevronUp className="w-4 h-4 text-[#7A6352]" />
                     ) : (
-                      <ChevronDown className="w-4 h-4 text-slate-500" />
+                      <ChevronDown className="w-4 h-4 text-[#7A6352]" />
                     )}
                   </button>
 
                   {(showAdvancedQuestion || hasAdvancedValues) && (
-                    <div className="px-4 pb-4 pt-2 border-t border-slate-200/70 space-y-4">
-                      {/* Question Illustration with Live Preview */}
+                    <div className="px-4 pb-4 pt-2 border-t border-[#EFE3D2] space-y-4">
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-slate-700">
+                          <span className="text-xs font-semibold text-[#5B4636]">
                             Hình minh họa câu hỏi
                           </span>
                           <div className="flex items-center gap-2">
-                            <label className="cursor-pointer rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1 text-xs font-semibold text-blue-600 inline-flex items-center gap-1">
+                            <label className="cursor-pointer rounded-lg border border-[#DECBB2] bg-[#FFFCF7] hover:bg-[#F5E9D5] px-2.5 py-1 text-xs font-semibold text-[#5B4636] inline-flex items-center gap-1">
                               <ImageIcon className="w-3.5 h-3.5" />
                               Tải ảnh
                               <input
@@ -929,7 +923,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                                 onClick={() =>
                                   updateActiveQuestion({ imageUrl: '' })
                                 }
-                                className="inline-flex items-center gap-1 rounded-lg bg-rose-50 hover:bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-700"
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#EFCBD1]/55 hover:bg-[#EFCBD1] px-2.5 py-1 text-xs font-semibold text-[#7A222E]"
                               >
                                 <X className="w-3.5 h-3.5" />
                                 Xóa ảnh
@@ -939,7 +933,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                         </div>
 
                         <div className="flex flex-col sm:flex-row gap-3 items-center">
-                          <div className="w-full sm:w-36 h-20 shrink-0 rounded-lg border border-slate-200 bg-white flex items-center justify-center overflow-hidden">
+                          <div className="w-full sm:w-36 h-20 shrink-0 rounded-lg border border-[#DECBB2] bg-[#FFFCF7] flex items-center justify-center overflow-hidden">
                             {activeQuestion.imageUrl ? (
                               <img
                                 src={activeQuestion.imageUrl}
@@ -948,7 +942,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                                 className="h-full w-full object-contain p-1"
                               />
                             ) : (
-                              <span className="text-[11px] text-slate-400">
+                              <span className="text-[11px] text-[#9A8573]">
                                 Chưa chọn ảnh
                               </span>
                             )}
@@ -969,8 +963,8 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                                   }
                                   className={`rounded-lg border p-1 text-center transition-colors ${
                                     isSelected
-                                      ? 'border-blue-600 bg-blue-50'
-                                      : 'border-slate-200 bg-white hover:border-slate-300'
+                                      ? 'border-[#5B4636] bg-[#F5E9D5]'
+                                      : 'border-[#DECBB2] bg-[#FFFCF7] hover:border-[#C7A46A]'
                                   }`}
                                 >
                                   <img
@@ -978,7 +972,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                                     alt={preset.label}
                                     className="h-7 w-full rounded object-cover"
                                   />
-                                  <span className="mt-0.5 block text-[10px] font-medium text-slate-600 truncate">
+                                  <span className="mt-0.5 block text-[10px] font-medium text-[#5B4636] truncate">
                                     {preset.label}
                                   </span>
                                 </button>
@@ -990,7 +984,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
 
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div className="sm:col-span-2">
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          <label className="block text-xs font-semibold text-[#5B4636] mb-1">
                             Trích dẫn Kinh Thánh / Giáo lý
                           </label>
                           <input
@@ -1002,12 +996,12 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                               })
                             }
                             placeholder="Ví dụ: Tin Mừng theo Thánh Luca 2, 4-7"
-                            className="w-full h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs sm:text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
+                            className="sb-input h-9"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          <label className="block text-xs font-semibold text-[#5B4636] mb-1">
                             Độ khó
                           </label>
                           <select
@@ -1018,7 +1012,7 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
                               })
                             }
                             aria-label="Độ khó câu hỏi"
-                            className="w-full h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-800"
+                            className="sb-input h-9 text-xs font-medium"
                           >
                             <option value="Dễ">Dễ</option>
                             <option value="Trung bình">Trung bình</option>
@@ -1035,7 +1029,6 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
         </div>
       </div>
 
-      {/* Question Preview Modal */}
       <QuestionPreviewModal
         open={previewIndex !== null}
         question={previewIndex !== null ? questions[previewIndex] : null}
@@ -1043,7 +1036,6 @@ export const QuizEditorPage: React.FC<QuizEditorPageProps> = ({
         onClose={() => setPreviewIndex(null)}
       />
 
-      {/* Delete Question Confirm Modal */}
       <DeleteConfirmModal
         open={deleteTargetIndex !== null}
         title={`Xóa câu hỏi số ${(deleteTargetIndex ?? 0) + 1}?`}

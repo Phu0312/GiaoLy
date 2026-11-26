@@ -16,12 +16,12 @@ export interface LiturgicalSelectorProps {
 }
 
 const SEASON_DOT_COLORS: Record<LiturgicalSeasonId, string> = {
-  default: 'bg-blue-500',
-  advent: 'bg-purple-500',
-  christmas: 'bg-amber-400',
-  lent: 'bg-violet-700',
-  easter: 'bg-yellow-400',
-  ordinary: 'bg-emerald-500',
+  default: 'bg-[#8CC0D8]',
+  advent: 'bg-[#8D72B0]',
+  christmas: 'bg-[#D6A648]',
+  lent: 'bg-[#6F548F]',
+  easter: 'bg-[#E3B84B]',
+  ordinary: 'bg-[#6C9E64]',
 };
 
 export const LiturgicalSelector: React.FC<LiturgicalSelectorProps> = ({
@@ -48,11 +48,11 @@ export const LiturgicalSelector: React.FC<LiturgicalSelectorProps> = ({
     <div className="space-y-3" data-testid="liturgical-selector">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 className="text-sm font-bold text-slate-900">
+          <h4 className="font-serif text-sm font-bold text-[#3D2C1E]">
             Mùa Phụng Vụ
           </h4>
-          <p className="text-xs text-slate-500">
-            Điều chỉnh sắc màu giao diện trình chiếu theo lịch phụng vụ
+          <p className="text-xs text-[#7A6352]">
+            Điều chỉnh sắc màu sân khấu trò chơi theo lịch phụng vụ
           </p>
         </div>
 
@@ -64,7 +64,7 @@ export const LiturgicalSelector: React.FC<LiturgicalSelectorProps> = ({
           onClick={handleAutoSuggest}
           className="h-8 text-xs"
         >
-          <Calendar className="w-3.5 h-3.5 text-blue-600" />
+          <Calendar className="w-3.5 h-3.5 text-[#9A7438]" />
           Gợi ý hôm nay: {suggestedConfig.name}
         </Button>
       </div>
@@ -86,8 +86,8 @@ export const LiturgicalSelector: React.FC<LiturgicalSelectorProps> = ({
               onClick={() => triggerSelect(season.id, season.themeId)}
               className={`relative flex flex-col justify-between rounded-xl border p-3 text-left transition-colors ${
                 isSelected
-                  ? 'border-blue-600 bg-blue-50/50 ring-1 ring-blue-600'
-                  : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                  ? 'border-[#5B4636] bg-[#F5E9D5] ring-1 ring-[#5B4636]'
+                  : 'border-[#E5D5BE] bg-[#FFFCF7] hover:border-[#C7A46A] hover:bg-[#F5E9D5]/45'
               }`}
             >
               <div className="flex items-center justify-between gap-2 mb-1">
@@ -97,16 +97,16 @@ export const LiturgicalSelector: React.FC<LiturgicalSelectorProps> = ({
                       SEASON_DOT_COLORS[season.id]
                     }`}
                   />
-                  <span className="text-xs sm:text-sm font-semibold text-slate-900 truncate">
+                  <span className="text-xs sm:text-sm font-semibold text-[#3D2C1E] truncate">
                     {season.name}
                   </span>
                 </div>
                 {isSelected && (
-                  <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                  <Check className="w-3.5 h-3.5 text-[#5B4636] shrink-0" />
                 )}
               </div>
 
-              <p className="text-[11px] text-slate-500 line-clamp-1">
+              <p className="text-[11px] text-[#7A6352] line-clamp-1">
                 {season.symbolName}
               </p>
             </button>

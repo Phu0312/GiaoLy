@@ -2,22 +2,10 @@ import {
   AiGeneratedQuestionDraft,
   AiQuizConfig,
   ExtractedPageResult,
-  ExtractionRunMetrics,
-  ExtractionSourceType,
-  OcrProviderPreference,
-  ProviderComparisonResponse,
   RegenerateAction,
   TokenUsageSummary,
-  UploadedSourcePage,
 } from '@/types/aiQuiz';
 import { DifficultyLevel, OptionKey } from '@/types/quiz';
-import { buildLocalExtractedPageFromPdfText } from './documentProcessor';
-import {
-  buildExtractedPageFromOcr,
-  evaluateOcrQuality,
-} from './ocrQualityEvaluator';
-import { OcrRunnerFn } from './tesseractOcrService';
-import { ApiRequestQueue } from './apiRequestQueue';
 
 const CLIENT_SESSION_KEY = 'little_faith_ai_client_session_v1';
 const ACCESS_CODE_SESSION_KEY = 'little_faith_ai_access_code_v1';
@@ -57,12 +45,21 @@ export function setStoredAccessCode(code: string): void {
   }
 }
 
+export interface RemainingBatchQuota {
+  totalQuestions: number;
+  easyCount: number;
+  mediumCount: number;
+  hardCount: number;
+}
+
 export class AiClientError extends Error {
   constructor(
     public readonly status: number,
     public readonly code: string,
     public readonly userMessage: string,
-    public readonly retryAfterSec?: number
+    public readonly retryAfterSec?: number,
+    public readonly partialQuestions?: AiGeneratedQuestionDraft[],
+    public readonly remainingQuota?: RemainingBatchQuota
   ) {
     super(userMessage);
     this.name = 'AiClientError';
@@ -184,8 +181,25 @@ async function postAiJson<T>(
     const code = typeof data.code === 'string' ? data.code : `HTTP_${response.status}`;
     const retryAfterSec =
       typeof data.retryAfterSec === 'number' ? data.retryAfterSec : undefined;
+    const rawPartial = Array.isArray(data.partialQuestions)
+      ? (data.partialQuestions as RawApiQuestionPayload[])
+      : undefined;
+    const partialDrafts = rawPartial
+      ? rawPartial.map((q) => mapApiQuestionToDraft(q, 'Kiến thức giáo lý tổng hợp'))
+      : undefined;
+    const remainingQuota =
+      data.remainingQuota && typeof data.remainingQuota === 'object'
+        ? (data.remainingQuota as RemainingBatchQuota)
+        : undefined;
 
-    throw new AiClientError(response.status, code, serverMsg, retryAfterSec);
+    throw new AiClientError(
+      response.status,
+      code,
+      serverMsg,
+      retryAfterSec,
+      partialDrafts,
+      remainingQuota
+    );
   }
 
   return data as T;
@@ -206,275 +220,13 @@ export function mergeTokenUsage(
   };
 }
 
-export async function extractPagesInBatches(params: {
-  pages: UploadedSourcePage[];
-  cache: Record<string, ExtractedPageResult>;
-  provider?: OcrProviderPreference;
-  accessCode?: string;
-  signal?: AbortSignal;
-  sleepFn?: (ms: number, signal?: AbortSignal) => Promise<void>;
-  runOcrFn?: OcrRunnerFn;
-  onProgress?: (completed: number, total: number, statusLabel: string) => void;
-  onPartialSave?: (
-    partialExtractedPages: ExtractedPageResult[],
-    updatedCache: Record<string, ExtractedPageResult>,
-    stepTokenUsage?: ApiTokenUsagePayload
-  ) => void;
-}): Promise<{
-  extractedPages: ExtractedPageResult[];
-  updatedCache: Record<string, ExtractedPageResult>;
-  tokenUsageDelta: TokenUsageSummary;
-  metrics: ExtractionRunMetrics;
-}> {
-  const {
-    pages,
-    cache,
-    provider = 'auto',
-    accessCode,
-    signal,
-    sleepFn,
-    runOcrFn,
-    onProgress,
-    onPartialSave,
-  } = params;
-
-  const startedAt = Date.now();
-  const updatedCache: Record<string, ExtractedPageResult> = { ...cache };
-  const resultMap = new Map<number, ExtractedPageResult>();
-  const ocrCandidateQueue: UploadedSourcePage[] = [];
-
-  let cacheHitPages = 0;
-  let pdfTextPages = 0;
-  let ocrPassedPages = 0;
-  let visionFallbackPages = 0;
-
-  const getCacheKey = (p: UploadedSourcePage): string =>
-    provider === 'auto' ? p.contentHash : `${provider}:${p.contentHash}`;
-
-  for (const page of pages) {
-    const cached = updatedCache[getCacheKey(page)] ?? (provider === 'auto' ? updatedCache[page.contentHash] : undefined);
-    if (cached) {
-      cacheHitPages++;
-      resultMap.set(page.pageNumber, {
-        ...cached,
-        pageNumber: page.pageNumber,
-        extractionSource: cached.extractionSource ?? 'cache',
-        blocks: cached.blocks.map((b) => ({
-          ...b,
-          pageNumber: page.pageNumber,
-        })),
-      });
-      continue;
-    }
-
-    if (page.extractionMode === 'pdf_text' && page.extractedPdfText) {
-      pdfTextPages++;
-      const localResult = buildLocalExtractedPageFromPdfText(page);
-      updatedCache[page.contentHash] = localResult;
-      resultMap.set(page.pageNumber, localResult);
-      continue;
-    }
-
-    ocrCandidateQueue.push(page);
-  }
-
-  const snapshotOrdered = (): ExtractedPageResult[] =>
-    pages
-      .map((p) => resultMap.get(p.pageNumber))
-      .filter((p): p is ExtractedPageResult => Boolean(p));
-
-  if (resultMap.size > 0) {
-    onPartialSave?.(snapshotOrdered(), { ...updatedCache });
-  }
-
-  let completedCount = resultMap.size;
-  const totalCount = pages.length;
-  onProgress?.(
-    completedCount,
-    totalCount,
-    ocrCandidateQueue.length === 0
-      ? 'Đã xong từ bộ nhớ đệm & PDF văn bản...'
-      : `Đang chuẩn bị đọc ${ocrCandidateQueue.length} trang bằng AI chuyên dụng...`
-  );
-
-  // Optional injected OCR runner (used only in controlled benchmark tests, NOT default flow)
-  const visionQueue: UploadedSourcePage[] = [];
-  if (runOcrFn) {
-    for (const page of ocrCandidateQueue) {
-      if (signal?.aborted) {
-        throw new AiClientError(
-          499,
-          'ABORTED',
-          'Đã hủy yêu cầu đọc tài liệu theo thao tác của bạn.'
-        );
-      }
-      const rawOcr = await runOcrFn(page, (statusText) =>
-        onProgress?.(completedCount, totalCount, statusText)
-      );
-      const evaluation = evaluateOcrQuality(rawOcr);
-      if (evaluation.passed) {
-        ocrPassedPages++;
-        const ocrResult = buildExtractedPageFromOcr(
-          page.pageNumber,
-          page.sourceFileName,
-          rawOcr,
-          evaluation
-        );
-        updatedCache[getCacheKey(page)] = ocrResult;
-        resultMap.set(page.pageNumber, ocrResult);
-        completedCount++;
-        onPartialSave?.(snapshotOrdered(), { ...updatedCache });
-      } else {
-        visionQueue.push(page);
-      }
-    }
-  } else {
-    visionQueue.push(...ocrCandidateQueue);
-  }
-
-  let tokenUsageDelta: TokenUsageSummary = {
-    promptTokens: 0,
-    completionTokens: 0,
-    totalTokens: 0,
-    callsCount: 0,
-  };
-
-  // Dedicated Document AI OCR queue (Mistral OCR / Gemini Vision, with Groq fallback if unconfigured)
-  const queue = new ApiRequestQueue({
-    maxConcurrency: 1,
-    minIntervalMs: sleepFn ? 0 : 250,
-    maxRateLimitRetries: 2,
-    sleepFn,
-  });
-
-  const providerLabel =
-    provider === 'mistral'
-      ? 'Mistral OCR'
-      : provider === 'gemini'
-        ? 'Gemini Vision'
-        : 'AI đọc tài liệu';
-
-  for (const srcPage of visionQueue) {
-    onProgress?.(
-      completedCount,
-      totalCount,
-      `${providerLabel} đang đọc trang ${srcPage.pageNumber}...`
-    );
-
-    const res = await queue.enqueue(
-      () =>
-        postAiJson<{
-          pages: ExtractedPageResult[];
-          tokenUsage?: ApiTokenUsagePayload;
-          provider?: 'mistral' | 'gemini' | 'groq';
-        }>(
-          '/api/ai/extract',
-          {
-            provider,
-            pages: [
-              {
-                pageNumber: srcPage.pageNumber,
-                mimeType: srcPage.mimeType,
-                imageDataUrl: srcPage.imageDataUrl,
-              },
-            ],
-          },
-          accessCode,
-          signal
-        ),
-      {
-        signal,
-        onRateLimitWait: (waitSec) => {
-          onProgress?.(
-            completedCount,
-            totalCount,
-            `Chạm giới hạn lượt gọi — đang đợi ${waitSec} giây để đọc tiếp trang ${srcPage.pageNumber}...`
-          );
-        },
-      }
-    );
-
-    tokenUsageDelta = mergeTokenUsage(tokenUsageDelta, res.tokenUsage);
-
-    const extracted =
-      res.pages.find((ep) => ep.pageNumber === srcPage.pageNumber) ||
-      res.pages[0];
-    if (extracted) {
-      const mappedSource: ExtractionSourceType =
-        res.provider === 'mistral'
-          ? 'mistral_ocr'
-          : res.provider === 'gemini'
-            ? 'gemini_vision'
-            : 'groq_vision';
-      const tagged: ExtractedPageResult = {
-        ...extracted,
-        extractionSource: mappedSource,
-      };
-      updatedCache[getCacheKey(srcPage)] = tagged;
-      if (provider === 'auto') {
-        updatedCache[srcPage.contentHash] = tagged;
-      }
-      resultMap.set(srcPage.pageNumber, tagged);
-      visionFallbackPages++;
-    }
-
-    completedCount++;
-    onPartialSave?.(snapshotOrdered(), { ...updatedCache }, res.tokenUsage);
-    onProgress?.(
-      completedCount,
-      totalCount,
-      `Đã đọc ${completedCount}/${totalCount} trang`
-    );
-  }
-
-  const metrics: ExtractionRunMetrics = {
-    durationMs: Date.now() - startedAt,
-    totalPages: pages.length,
-    pdfTextPages,
-    ocrPassedPages,
-    visionFallbackPages,
-    cacheHitPages,
-    stitchedBatches: 0,
-    requestCount: queue.requestCount,
-    errorCount: queue.errorCount,
-    retryCount: queue.retryCount,
-    promptTokens: tokenUsageDelta.promptTokens,
-    completionTokens: tokenUsageDelta.completionTokens,
-    totalTokens: tokenUsageDelta.totalTokens,
-  };
-
-  return {
-    extractedPages: snapshotOrdered(),
-    updatedCache,
-    tokenUsageDelta,
-    metrics,
-  };
-}
-
-export async function compareOcrProviders(params: {
-  page: UploadedSourcePage;
-  accessCode?: string;
-  signal?: AbortSignal;
-}): Promise<ProviderComparisonResponse> {
-  return postAiJson<ProviderComparisonResponse>(
-    '/api/ai/compare-ocr',
-    {
-      page: {
-        pageNumber: params.page.pageNumber,
-        mimeType: params.page.mimeType,
-        imageDataUrl: params.page.imageDataUrl,
-      },
-    },
-    params.accessCode,
-    params.signal
-  );
-}
-
 export async function generateQuestionsFromContent(params: {
   extractedPages: ExtractedPageResult[];
   config: AiQuizConfig;
   accessCode?: string;
   signal?: AbortSignal;
+  existingQuestions?: AiGeneratedQuestionDraft[];
+  quotaOverride?: RemainingBatchQuota;
 }): Promise<{
   sufficientContent: boolean;
   insufficientReason: string;
@@ -483,7 +235,14 @@ export async function generateQuestionsFromContent(params: {
   tokenUsage?: ApiTokenUsagePayload;
   model?: string;
 }> {
-  const { extractedPages, config, accessCode, signal } = params;
+  const {
+    extractedPages,
+    config,
+    accessCode,
+    signal,
+    existingQuestions = [],
+    quotaOverride,
+  } = params;
 
   const selectedPageNumbers =
     config.pageSelectionMode === 'range' && config.selectedPages.length > 0
@@ -495,51 +254,96 @@ export async function generateQuestionsFromContent(params: {
       ? 'Tất cả trang'
       : `Trang ${selectedPageNumbers.join(', ')}`;
 
-  const res = await postAiJson<{
+  const effectiveQuota = quotaOverride ?? {
+    totalQuestions: config.totalQuestions,
+    easyCount: config.easyCount,
+    mediumCount: config.mediumCount,
+    hardCount: config.hardCount,
+  };
+
+  let res: {
     sufficientContent: boolean;
     insufficientReason: string;
     suggestedMaxQuestions: number;
     questions: RawApiQuestionPayload[];
     tokenUsage?: ApiTokenUsagePayload;
     model?: string;
-  }>(
-    '/api/ai/generate',
-    {
-      extractedPages: extractedPages.map((p) => ({
-        pageNumber: p.pageNumber,
-        lessonTitle: p.lessonTitle,
-        mainSummary: p.mainSummary,
-        blocks: p.blocks,
-        keyPoints: p.keyPoints,
-        catechismTerms: p.catechismTerms,
-        quotes: p.quotes,
-        uncertainSegments: p.uncertainSegments,
-        hasUnreadableParts: p.hasUnreadableParts,
-      })),
-      selectedPageNumbers,
-      config: {
-        totalQuestions: config.totalQuestions,
-        easyCount: config.easyCount,
-        mediumCount: config.mediumCount,
-        hardCount: config.hardCount,
-        ageGroup: config.recommendedAge,
-        pageRangeLabel,
-        focusTopic: config.focusTopic,
-        strictness: config.strictness,
-        difficultyOrder: config.difficultyOrder,
+  };
+
+  try {
+    res = await postAiJson<{
+      sufficientContent: boolean;
+      insufficientReason: string;
+      suggestedMaxQuestions: number;
+      questions: RawApiQuestionPayload[];
+      tokenUsage?: ApiTokenUsagePayload;
+      model?: string;
+    }>(
+      '/api/ai/generate',
+      {
+        extractedPages: extractedPages.map((p) => ({
+          pageNumber: p.pageNumber,
+          lessonTitle: p.lessonTitle,
+          mainSummary: p.mainSummary,
+          blocks: p.blocks,
+          keyPoints: p.keyPoints,
+          catechismTerms: p.catechismTerms,
+          quotes: p.quotes,
+          uncertainSegments: p.uncertainSegments,
+          hasUnreadableParts: p.hasUnreadableParts,
+        })),
+        selectedPageNumbers,
+        ...(existingQuestions.length > 0
+          ? {
+              existingQuestionContents: existingQuestions.map((q) => q.content),
+            }
+          : {}),
+        config: {
+          totalQuestions: effectiveQuota.totalQuestions,
+          easyCount: effectiveQuota.easyCount,
+          mediumCount: effectiveQuota.mediumCount,
+          hardCount: effectiveQuota.hardCount,
+          ageGroup: config.recommendedAge,
+          pageRangeLabel,
+          focusTopic: config.focusTopic,
+          strictness: config.strictness,
+          difficultyOrder: config.difficultyOrder,
+        },
       },
-    },
-    accessCode,
-    signal
+      accessCode,
+      signal
+    );
+  } catch (err) {
+    if (err instanceof AiClientError && err.partialQuestions?.length) {
+      const mergedPartials = [
+        ...existingQuestions,
+        ...err.partialQuestions.map((q) => ({
+          ...q,
+          category: q.category || config.category,
+        })),
+      ];
+      throw new AiClientError(
+        err.status,
+        err.code,
+        err.userMessage,
+        err.retryAfterSec,
+        mergedPartials,
+        err.remainingQuota
+      );
+    }
+    throw err;
+  }
+
+  const newlyMapped = (res.questions || []).map((q) =>
+    mapApiQuestionToDraft(q, config.category)
   );
+  const combinedQuestions = [...existingQuestions, ...newlyMapped];
 
   return {
     sufficientContent: res.sufficientContent,
     insufficientReason: res.insufficientReason || '',
     suggestedMaxQuestions: Number(res.suggestedMaxQuestions ?? 0),
-    questions: (res.questions || []).map((q) =>
-      mapApiQuestionToDraft(q, config.category)
-    ),
+    questions: combinedQuestions,
     tokenUsage: res.tokenUsage,
     model: res.model,
   };
@@ -616,4 +420,49 @@ export async function regenerateSingleQuestion(params: {
     question: mapApiQuestionToDraft(res.question, defaultCategory),
     tokenUsage: res.tokenUsage,
   };
+}
+
+export interface IllustrationRequestItem {
+  id: string;
+  title: string;
+  content?: string;
+  style?: 'bright' | 'calm' | 'simple';
+}
+
+export interface GeneratedIllustrationResult {
+  id: string;
+  imageDataUrl: string;
+  altText: string;
+}
+
+export async function generateAiIllustrations(params: {
+  items: IllustrationRequestItem[];
+  accessCode?: string;
+  signal?: AbortSignal;
+  onProgress?: (completed: number, total: number) => void;
+  onBatchReady?: (batchResults: GeneratedIllustrationResult[]) => void;
+}): Promise<GeneratedIllustrationResult[]> {
+  const { items, accessCode, signal, onProgress, onBatchReady } = params;
+  if (!items.length) return [];
+
+  const results: GeneratedIllustrationResult[] = [];
+  const chunkSize = 15;
+
+  for (let i = 0; i < items.length; i += chunkSize) {
+    const chunk = items.slice(i, i + chunkSize);
+    const res = await postAiJson<{
+      illustrations: GeneratedIllustrationResult[];
+    }>(
+      '/api/ai/illustration',
+      { items: chunk },
+      accessCode,
+      signal
+    );
+    const batchItems = res.illustrations || [];
+    results.push(...batchItems);
+    onBatchReady?.(batchItems);
+    onProgress?.(Math.min(items.length, i + chunk.length), items.length);
+  }
+
+  return results;
 }

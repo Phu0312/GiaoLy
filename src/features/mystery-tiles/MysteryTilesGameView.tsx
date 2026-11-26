@@ -1,4 +1,4 @@
-import React, { Suspense, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -11,14 +11,9 @@ import { useGameStore } from '@/stores/gameStore';
 import { getOptimalTileGrid } from './mysteryTilesEngine';
 import { SECRET_PICTURES } from '@/assets/illustrations';
 import { SharedQuestionModal } from '@/features/game-platform/components/SharedQuestionModal';
-import { isWebGLAvailable } from '@/features/three-scene/webglUtils';
 import { audioManager } from '@/services/audioManager';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-
-const MysteryTilesScene3D = React.lazy(
-  () => import('./MysteryTilesScene3D')
-);
 
 const TILE_PALETTE = [
   'bg-blue-600 border-blue-700 text-white',
@@ -63,7 +58,6 @@ export const MysteryTilesGameView: React.FC = () => {
     !settings.mysteryTiles.allowRepeatQuestions;
 
   const activeTile = tiles.find((t) => t.id === activeTileId);
-  const canUse3D = isWebGLAvailable();
 
   const handleTileClick = (tileId: string) => {
     const tile = tiles.find((t) => t.id === tileId);
@@ -235,24 +229,7 @@ export const MysteryTilesGameView: React.FC = () => {
 
       {/* Main 3D / 2D Stage */}
       <div className="relative flex-1 min-h-0 w-full max-w-5xl rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden flex flex-col">
-        {canUse3D ? (
-          <Suspense fallback={fallback2DBoard}>
-            <MysteryTilesScene3D
-              tiles={tiles}
-              cols={cols}
-              rows={rows}
-              season={settings.liturgicalSeason}
-              secretPictureEnabled={secretPic.enabled}
-              secretPictureUrl={secretPic.url}
-              secretPictureCompleted={secretPictureCompleted}
-              reduceMotion={settings.reduceMotion}
-              onSelectTile={handleTileClick}
-              fallback={fallback2DBoard}
-            />
-          </Suspense>
-        ) : (
-          fallback2DBoard
-        )}
+        {fallback2DBoard}
 
         {/* Full Secret Picture Celebration Banner */}
         {secretPic.enabled && secretPictureCompleted && (

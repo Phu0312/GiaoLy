@@ -168,14 +168,6 @@ export function getSegmentIndexAtRotation(
 }
 
 /**
- * Converts a clockwise 2D rotation in degrees into Three.js Z-axis radians
- * so a +Z facing wheel rotates clockwise matching the top pointer.
- */
-export function cssDegToThreeZRad(cssClockwiseDeg: number): number {
-  return -(cssClockwiseDeg * Math.PI) / 180;
-}
-
-/**
  * Smooth C1 physical wheel easing:
  * Gentle ramp-up in first 8% followed by a long suspenseful deceleration tail.
  */

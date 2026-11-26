@@ -1,14 +1,11 @@
-import React, { Suspense, useState } from 'react';
-import { CheckCircle2, Eye, Gift, Sparkles, X, FastForward } from 'lucide-react';
+import React from 'react';
+import { CheckCircle2, Eye, Gift, Sparkles, X } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useGameStore } from '@/stores/gameStore';
 import { audioManager } from '@/services/audioManager';
-import { isWebGLAvailable } from '@/features/three-scene/webglUtils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { OptionKey } from '@/types/quiz';
-
-const SurpriseGiftScene3D = React.lazy(() => import('./SurpriseGiftScene3D'));
 
 const OPTION_KEYS: OptionKey[] = ['A', 'B', 'C', 'D'];
 
@@ -28,15 +25,11 @@ export const SurpriseGiftModal: React.FC = () => {
     closeGiftBox,
   } = useGameStore();
 
-  const [skipAnimation, setSkipAnimation] = useState(false);
-
   if (!giftBoxOpen || !currentGiftReward) return null;
 
-  const canUse3D = isWebGLAvailable();
 
   const handleOpenLid = () => {
     if (giftBoxStatus !== 'closed') return;
-    setSkipAnimation(false);
     if (settings.giftSoundEnabled && settings.surpriseGift.soundEnabled) {
       audioManager.playEffect('gift');
     }
@@ -134,30 +127,8 @@ export const SurpriseGiftModal: React.FC = () => {
 
         {/* 3D / 2D Gift Box Showcase Stage */}
         <div className="relative h-44 sm:h-52 w-full rounded-xl bg-slate-50 border border-slate-200 overflow-hidden">
-          {canUse3D ? (
-            <Suspense fallback={fallback2DGiftSvg}>
-              <SurpriseGiftScene3D
-                status={giftBoxStatus}
-                skipAnimation={skipAnimation}
-                reduceMotion={settings.reduceMotion}
-                onOpenLid={handleOpenLid}
-                fallback={fallback2DGiftSvg}
-              />
-            </Suspense>
-          ) : (
-            fallback2DGiftSvg
-          )}
+          {fallback2DGiftSvg}
 
-          {giftBoxStatus === 'opened' && canUse3D && !skipAnimation && !settings.reduceMotion && (
-            <button
-              type="button"
-              onClick={() => setSkipAnimation(true)}
-              className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg bg-white/90 border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:text-slate-900 shadow-sm"
-            >
-              <FastForward className="w-3 h-3" />
-              Bỏ qua hiệu ứng
-            </button>
-          )}
         </div>
 
         {/* Closed State Action */}

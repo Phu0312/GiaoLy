@@ -5,7 +5,6 @@ import {
   Copy,
   Trash2,
   MoreHorizontal,
-  Gamepad2,
   FileSpreadsheet,
   FileJson,
 } from 'lucide-react';
@@ -45,9 +44,9 @@ export const QuizCard: React.FC<QuizCardProps> = ({
   const coverSrc = quiz.coverImage || CUTE_ILLUSTRATIONS.jesusGoodShepherd;
 
   return (
-    <div className="group flex flex-col rounded-xl border border-slate-200/90 bg-white overflow-hidden shadow-sm hover:border-slate-300 hover:shadow-md transition-all duration-150">
+    <div className="group relative flex flex-col rounded-xl border border-slate-200/90 bg-white shadow-sm hover:border-slate-300 hover:shadow-md transition-all duration-150">
       {/* Clean 16:9 Cover */}
-      <div className="relative h-36 w-full overflow-hidden bg-slate-100">
+      <div className="relative h-36 w-full overflow-hidden rounded-t-xl bg-slate-100">
         <img
           src={coverSrc}
           alt={quiz.title}
@@ -75,7 +74,7 @@ export const QuizCard: React.FC<QuizCardProps> = ({
           Cập nhật {formattedDate} • {quiz.recommendedAge || '7–10 tuổi'}
         </p>
 
-        {/* Clean Action Footer: Primary Play + Choose Mode + Overflow Menu */}
+        {/* Clean Action Footer: Primary Play + Quick Edit + Unclipped Overflow Menu */}
         <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
           <Button
             type="button"
@@ -85,31 +84,28 @@ export const QuizCard: React.FC<QuizCardProps> = ({
             onClick={() => onPlay(quiz)}
           >
             <Play className="w-3.5 h-3.5 fill-current" />
-            Chơi ngay
+            Chơi ABCD
           </Button>
 
-          {onChooseGameMode && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              data-testid={`choose-mode-btn-${quiz.id}`}
-              onClick={() => onChooseGameMode(quiz)}
-              title="Chọn trò chơi khác cho bộ câu hỏi này"
-            >
-              <Gamepad2 className="w-3.5 h-3.5 text-blue-600" />
-              Chọn trò chơi
-            </Button>
-          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => onEdit(quiz)}
+            title="Chỉnh sửa bộ câu hỏi"
+          >
+            <Edit3 className="w-3.5 h-3.5 text-slate-600" />
+            Sửa
+          </Button>
 
           <PopoverMenu
             align="right"
-            position="bottom"
+            position="top"
             trigger={
               <button
                 type="button"
                 aria-label={`Tùy chọn bộ câu hỏi ${quiz.title}`}
-                className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition-colors"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition-colors"
               >
                 <MoreHorizontal className="w-4 h-4" />
               </button>

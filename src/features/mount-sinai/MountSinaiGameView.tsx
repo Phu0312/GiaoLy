@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import confetti from 'canvas-confetti';
 import {
   ChevronLeft,
@@ -11,13 +11,10 @@ import {
 } from 'lucide-react';
 import { useGameStore } from '@/stores/gameStore';
 import { SharedQuestionModal } from '@/features/game-platform/components/SharedQuestionModal';
-import { isWebGLAvailable } from '@/features/three-scene/webglUtils';
 import { LITURGICAL_SEASONS } from '@/utils/themes';
 import { audioManager } from '@/services/audioManager';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-
-const MountSinaiScene3D = React.lazy(() => import('./MountSinaiScene3D'));
 
 export const MountSinaiGameView: React.FC = () => {
   const {
@@ -69,7 +66,6 @@ export const MountSinaiGameView: React.FC = () => {
   ]);
 
   const polylinePoints = sinaiStations.map((s) => `${s.x},${s.y}`).join(' ');
-  const canUse3D = isWebGLAvailable();
 
   const fallback2DMap = (
     <svg
@@ -270,22 +266,7 @@ export const MountSinaiGameView: React.FC = () => {
       {/* Main 3D / 2D Mountain Diorama Container */}
       <div className="relative flex-1 min-h-0 w-full max-w-5xl rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden flex flex-col">
         <div className="flex-1 min-h-0 w-full">
-          {canUse3D ? (
-            <Suspense fallback={fallback2DMap}>
-              <MountSinaiScene3D
-                stations={sinaiStations}
-                currentStationIndex={currentStationIndex}
-                season={settings.liturgicalSeason}
-                showLabels={settings.mountSinai.showLabels}
-                journeyCompleted={sinaiJourneyCompleted}
-                reduceMotion={settings.reduceMotion}
-                onSelectStation={(idx) => openSinaiStation(idx)}
-                fallback={fallback2DMap}
-              />
-            </Suspense>
-          ) : (
-            fallback2DMap
-          )}
+          {fallback2DMap}
         </div>
 
         {/* Clean Bottom Station Action Bar */}

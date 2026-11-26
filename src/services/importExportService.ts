@@ -22,6 +22,9 @@ export interface ExcelQuestionRow {
   Difficulty?: string;
   BibleVerse?: string;
   Points?: number | string;
+  ImageUrl?: string;
+  Category?: string;
+  AiSource?: Record<string, unknown>;
 }
 
 export interface ParsedImportQuestionsResult {
@@ -74,6 +77,14 @@ export function parseQuestionRows(
     const rawDifficulty = getVal(['Difficulty', 'Độ khó', 'DoKho']);
     const bibleVerse = getVal(['BibleVerse', 'Kinh Thánh', 'Trích dẫn', 'TrichDan']);
     const rawPoints = getVal(['Points', 'Điểm', 'Diem']);
+    const imageUrl = getVal(['ImageUrl', 'imageUrl', 'Hình ảnh', 'HinhAnh']);
+    const category = getVal(['Category', 'category', 'Chủ đề', 'ChuDe']);
+    const rawAiSource =
+      (rawRow.AiSource && typeof rawRow.AiSource === 'object'
+        ? rawRow.AiSource
+        : rawRow.aiSource && typeof rawRow.aiSource === 'object'
+          ? rawRow.aiSource
+          : undefined) as QuestionFormValues['aiSource'];
 
     // Skip completely empty rows
     if (!content && !optionA && !optionB && !optionC && !optionD && !rawCorrect) {
@@ -95,7 +106,7 @@ export function parseQuestionRows(
 
     const candidate: Partial<QuestionFormValues> = {
       content,
-      imageUrl: '',
+      imageUrl,
       optionA,
       optionB,
       optionC,
@@ -105,6 +116,8 @@ export function parseQuestionRows(
       bibleVerse,
       difficulty,
       points,
+      ...(category ? { category } : {}),
+      ...(rawAiSource ? { aiSource: rawAiSource } : {}),
     };
 
     const validation = validateQuestionInput(candidate);
@@ -206,6 +219,164 @@ export function downloadExcelTemplate(): void {
 }
 
 /**
+ * Generates and downloads a sample JSON template with example Catholic Catechism questions.
+ */
+export function downloadJsonTemplate(): void {
+  const now = new Date().toISOString();
+  const samplePayload = {
+    format: 'little-faith-quiz-v1',
+    exportedAt: now,
+    _fieldGuide: {
+      recommendedAgeOptions: [
+        '7–8 tuổi (Khai tâm)',
+        '8–9 tuổi (Rước lễ)',
+        '9–10 tuổi (Thêm sức)',
+        '7–10 tuổi (Chung)',
+      ],
+      difficultyOptions: ['Dễ', 'Trung bình', 'Khó'],
+      correctAnswerOptions: ['A', 'B', 'C', 'D'],
+      categoryOptions: [
+        'Thiên Chúa tạo dựng',
+        'Chúa Giêsu',
+        'Đức Mẹ Maria',
+        'Các Thánh',
+        'Kinh Thánh',
+        'Mười Điều Răn',
+        'Bảy Bí Tích',
+        'Thánh lễ',
+        'Các mùa phụng vụ',
+        'Đời sống cầu nguyện',
+        'Kiến thức giáo lý tổng hợp',
+      ],
+      reviewStatusOptions: ['verified', 'needs_review', 'manual'],
+    },
+    quiz: {
+      id: 'quiz-mau-bai-21',
+      title: 'Bộ câu hỏi Giáo lý mẫu – Bài 21: Tôn kính Danh Thiên Chúa',
+      description: 'Điền thông tin bộ câu hỏi và danh sách câu hỏi theo mẫu đầy đủ này rồi chọn Nhập Excel / JSON.',
+      category: 'Mười Điều Răn',
+      coverImage: '',
+      recommendedAge: '8–9 tuổi (Rước lễ)',
+      difficulty: 'Dễ',
+      questionCount: 3,
+      isSample: false,
+      aiGeneratedMeta: {
+        createdFromAi: false,
+        sourceDocumentNames: ['Bài 21: Điều răn thứ hai: Tôn kính Danh Thiên Chúa'],
+        modelUsed: 'manual-template',
+        generatedAt: now,
+      },
+      createdAt: now,
+      updatedAt: now,
+      questions: [
+        {
+          id: 'q-mau-1',
+          quizId: 'quiz-mau-bai-21',
+          orderIndex: 0,
+          content: 'Điều răn thứ hai dạy chúng ta sự gì?',
+          imageUrl: '',
+          optionA: 'Tôn kính Danh Thiên Chúa',
+          optionB: 'Giữ ngày Chúa Nhật',
+          optionC: 'Thảo kính cha mẹ',
+          optionD: 'Không làm chứng dối',
+          correctAnswer: 'A',
+          explanation: 'Điều răn thứ hai dạy chúng ta tôn kính Danh Thiên Chúa vì Danh Người là Thánh.',
+          bibleVerse: 'Xh 20, 7',
+          difficulty: 'Dễ',
+          points: 10,
+          category: 'Mười Điều Răn',
+          aiSource: {
+            lessonNumber: 21,
+            sourceSlide: 1,
+            sourcePage: 1,
+            sourceBlockId: 'l1-b3',
+            sourceExcerpt: 'H. Điều răn thứ hai dạy chúng ta sự gì? T. Điều răn thứ hai dạy chúng ta tôn kính Danh Thiên Chúa.',
+            reviewStatus: 'manual',
+            aiGenerated: false,
+            manuallyEdited: true,
+            evidenceVerified: true,
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+        {
+          id: 'q-mau-2',
+          quizId: 'quiz-mau-bai-21',
+          orderIndex: 1,
+          content: 'Chúng ta phải tôn kính Danh Chúa như thế nào trong đời sống hằng ngày?',
+          imageUrl: '',
+          optionA: 'Chỉ nhắc Tên Chúa khi vào nhà thờ',
+          optionB: 'Kêu cầu, chúc tụng, ca ngợi và tôn vinh Danh Chúa',
+          optionC: 'Không cần cầu nguyện mỗi ngày',
+          optionD: 'Chỉ cầu nguyện vào các ngày lễ lớn',
+          correctAnswer: 'B',
+          explanation: 'Chúng ta phải kêu cầu, chúc tụng, ca ngợi và tôn vinh Danh Chúa bằng lời nói và việc làm.',
+          bibleVerse: 'Xh 20, 7',
+          difficulty: 'Trung bình',
+          points: 15,
+          category: 'Mười Điều Răn',
+          aiSource: {
+            lessonNumber: 21,
+            sourceSlide: 2,
+            sourcePage: 1,
+            sourceBlockId: 'l1-b4',
+            sourceExcerpt: 'H. Chúng ta phải tôn kính Danh Chúa thế nào? T. Chúng ta phải kêu cầu, chúc tụng, ca ngợi và tôn vinh Danh Chúa.',
+            reviewStatus: 'manual',
+            aiGenerated: false,
+            manuallyEdited: true,
+            evidenceVerified: true,
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+        {
+          id: 'q-mau-3',
+          quizId: 'quiz-mau-bai-21',
+          orderIndex: 2,
+          content: 'Khi lãnh nhận bí tích Rửa Tội, việc nhận tên thánh mang lại cho em ý nghĩa nào?',
+          imageUrl: '',
+          optionA: 'Để có thêm một tên gọi cho đẹp',
+          optionB: 'Chỉ để ghi vào sổ gia đình',
+          optionC: 'Chính thức có tên trong Hội Thánh, xin thánh bổn mạng chuyển cầu và noi gương nhân đức của Ngài',
+          optionD: 'Không có ý nghĩa gì đặc biệt',
+          correctAnswer: 'C',
+          explanation: 'Việc nhận tên thánh rửa tội giúp ta chính thức có tên trong Hội Thánh và có thánh bổn mạng chuyển cầu, nêu gương nhân đức.',
+          bibleVerse: 'Xh 20, 7',
+          difficulty: 'Khó',
+          points: 20,
+          category: 'Bảy Bí Tích',
+          aiSource: {
+            lessonNumber: 21,
+            sourceSlide: 3,
+            sourcePage: 1,
+            sourceBlockId: 'l1-b5',
+            sourceExcerpt: 'Một là được chính thức có tên trong Hội Thánh. Hai là ta có ý xin thánh bổn mạng chuyển cầu và cố gắng noi gương nhân đức của Ngài.',
+            reviewStatus: 'manual',
+            aiGenerated: false,
+            manuallyEdited: true,
+            evidenceVerified: true,
+          },
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+    },
+  };
+
+  const blob = new Blob([JSON.stringify(samplePayload, null, 2)], {
+    type: 'application/json;charset=utf-8',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'Mau_Cau_Hoi_Giao_Ly_LittleFaith.json';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+/**
  * Exports a QuizWithQuestions to an Excel (.xlsx) file.
  */
 export function exportQuizToExcel(quiz: QuizWithQuestions): void {
@@ -256,7 +427,10 @@ export function exportQuizToJson(quiz: QuizWithQuestions): void {
       coverImage: quiz.coverImage,
       recommendedAge: quiz.recommendedAge,
       difficulty: quiz.difficulty,
-      questions: quiz.questions.map((q) => ({
+      questions: quiz.questions.map((q, idx) => ({
+        id: q.id,
+        quizId: q.quizId,
+        orderIndex: q.orderIndex ?? idx,
         content: q.content,
         imageUrl: q.imageUrl || '',
         optionA: q.optionA,
@@ -268,6 +442,10 @@ export function exportQuizToJson(quiz: QuizWithQuestions): void {
         bibleVerse: q.bibleVerse || '',
         difficulty: q.difficulty,
         points: q.points ?? 10,
+        category: q.category || quiz.category,
+        ...(q.aiSource ? { aiSource: q.aiSource } : {}),
+        createdAt: q.createdAt,
+        updatedAt: q.updatedAt,
       })),
     },
   };
@@ -321,6 +499,12 @@ export function parseQuizJsonString(jsonText: string): {
       Difficulty: q.difficulty ?? q.Difficulty ?? 'Dễ',
       BibleVerse: q.bibleVerse ?? q.BibleVerse ?? '',
       Points: q.points ?? q.Points ?? 10,
+      ImageUrl: q.imageUrl ?? q.ImageUrl ?? '',
+      Category: q.category ?? q.Category ?? '',
+      AiSource:
+        q.aiSource && typeof q.aiSource === 'object'
+          ? (q.aiSource as Record<string, unknown>)
+          : undefined,
     }));
 
     const questionsResult = parseQuestionRows(normalizedRows, 1);

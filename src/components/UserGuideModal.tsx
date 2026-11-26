@@ -47,7 +47,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({ open, onClose })
             </h3>
             <ol className="space-y-1.5 list-decimal list-inside">
               <li>
-                Chọn trò chơi tại mục <strong>Trò chơi</strong> (Đố vui ABCD, Lật ô bí mật 3D, Vòng quay may mắn 3D, hoặc Hành trình núi Sinai 3D).
+                Chọn bộ câu hỏi tại mục <strong>Chơi ABCD</strong> để bắt đầu Đố vui ABCD. Giáo lý viên chủ động công bố đáp án và chuyển câu.
               </li>
               <li>
                 Đọc câu hỏi và mời các em thiếu nhi giơ tay trả lời miệng. Giáo lý viên có thể nhấn chọn tạm phương án em vừa nêu.

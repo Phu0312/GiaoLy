@@ -19,6 +19,14 @@ export function verifyAccessGuard(
   ).trim();
 
   if (!expected) {
+    if (process.env.NODE_ENV === 'production') {
+      return {
+        ok: false,
+        status: 503,
+        code: 'ACCESS_GUARD_NOT_CONFIGURED',
+        error: 'Tính năng AI chưa được cấu hình mã truy cập trên máy chủ.',
+      };
+    }
     return { ok: true };
   }
 

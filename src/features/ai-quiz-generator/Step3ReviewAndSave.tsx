@@ -41,6 +41,7 @@ interface Step3ReviewAndSaveProps {
   extractedPages: ExtractedPageResult[];
   uploadedPages: UploadedSourcePage[];
   regeneratingId: string | null;
+  generatingImageId?: string | null;
   isSaving: boolean;
   saveError: string | null;
   onChangeQuestions: (next: AiGeneratedQuestionDraft[]) => void;
@@ -49,6 +50,7 @@ interface Step3ReviewAndSaveProps {
     action: RegenerateAction,
     confirmOverwriteManual?: boolean
   ) => void;
+  onRequestGenerateImage?: (localId: string) => void;
   onBackToStep2: () => void;
   onSaveQuiz: () => void;
   onSaveAndPlay: () => void;
@@ -65,10 +67,12 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
   extractedPages,
   uploadedPages,
   regeneratingId,
+  generatingImageId = null,
   isSaving,
   saveError,
   onChangeQuestions,
   onRequestRegenerate,
+  onRequestGenerateImage,
   onBackToStep2,
   onSaveQuiz,
   onSaveAndPlay,
@@ -365,7 +369,7 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                   </button>
 
                   {q.sourcePage > 0 && (
-                    <Badge variant="neutral">{q.sourceBlockId.match(/^l(\d+)-s(\d+)$/) ? `Bài ${q.sourceBlockId.match(/^l(\d+)-s(\d+)$/)?.[1]} · Slide ${q.sourceBlockId.match(/^l(\d+)-s(\d+)$/)?.[2]}` : `Trang ${q.sourcePage}`}</Badge>
+                    <Badge variant="neutral">{q.sourceBlockId.match(/^l(\d+)-s(\d+)$/) ? `Bài ${q.sourceBlockId.match(/^l(\d+)-s(\d+)$/)?.[1]} · Slide ${q.sourceBlockId.match(/^l(\d+)-s(\d+)$/)?.[2]}` : q.sourceBlockId.match(/^l\d+-b\d+$/) ? extractedPages.find((page) => page.pageNumber === q.sourcePage)?.lessonTitle || `Bài ${q.sourcePage}` : `Trang ${q.sourcePage}`}</Badge>
                   )}
 
                   {q.manuallyEdited && (
@@ -559,6 +563,22 @@ export const Step3ReviewAndSave: React.FC<Step3ReviewAndSaveProps> = ({
                     <ImageIcon className="w-3.5 h-3.5" />
                     {q.imageUrl ? 'Đổi hình minh họa' : 'Thêm hình minh họa'}
                   </Button>
+                  {onRequestGenerateImage && (
+                    <Button
+                      type="button"
+                      variant="pastelBlue"
+                      size="sm"
+                      disabled={Boolean(generatingImageId) || isSaving}
+                      onClick={() => onRequestGenerateImage(q.localId)}
+                    >
+                      {generatingImageId === q.localId ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5" />
+                      )}
+                      {generatingImageId === q.localId ? 'Đang vẽ ảnh…' : 'AI vẽ ảnh'}
+                    </Button>
+                  )}
                 </div>
 
                 {/* Single-question AI Actions */}

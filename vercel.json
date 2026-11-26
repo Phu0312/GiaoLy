@@ -4,8 +4,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/**/*.ts": {
-      "maxDuration": 60,
-      "includeFiles": "data/catechism/**"
+      "maxDuration": 60
     }
   },
   "rewrites": [

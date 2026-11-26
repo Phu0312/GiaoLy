@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Play,
   RotateCcw,
@@ -15,15 +15,13 @@ import {
   computeTargetRotationForSegment,
   selectWheelSegment,
 } from './luckyWheelEngine';
-import type { ActiveWheelSpin } from './LuckyWheelScene3D';
 import { WheelSubMode } from '@/types/quiz';
 import { SharedQuestionModal } from '@/features/game-platform/components/SharedQuestionModal';
-import { isWebGLAvailable } from '@/features/three-scene/webglUtils';
 import { audioManager } from '@/services/audioManager';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
-const LuckyWheelScene3D = React.lazy(() => import('./LuckyWheelScene3D'));
+interface ActiveWheelSpin { spinId: number; fromDeg: number; toDeg: number; startedAt: number; durationMs: number; }
 
 function polarToCartesian(cx: number, cy: number, r: number, angleInDegrees: number) {
   const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0;
@@ -223,17 +221,10 @@ export const LuckyWheelGameView: React.FC = () => {
     timersRef.current.push(spinTimer);
   };
 
-  const handlePegTick = () => {
-    if (settings.wheelSoundEnabled) {
-      audioManager.playEffect('tick');
-    }
-  };
-
   const sliceAngle = 360 / Math.max(1, wheelSegments.length);
   const spinDurationSec = settings.reduceMotion
     ? 0.04
     : Math.min(Math.max(0.3, configuredDurationMs / 1000), 20);
-  const canUse3D = isWebGLAvailable();
 
   const fallback2DWheel = (
     <div className="flex flex-col items-center justify-center relative h-full w-full p-3">
@@ -357,23 +348,7 @@ export const LuckyWheelGameView: React.FC = () => {
       <div className="flex-1 min-h-0 w-full max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch overflow-hidden">
         {/* 3D / 2D Wheel Stage */}
         <div className="md:col-span-7 h-full min-h-0 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden flex items-center justify-center relative">
-          {canUse3D ? (
-            <Suspense fallback={fallback2DWheel}>
-              <LuckyWheelScene3D
-                segments={wheelSegments}
-                activeSpin={activeSpin}
-                restingRotationDeg={wheelRotationDeg}
-                highlightWin={pendingRevealLabel !== null}
-                removeAfterSpin={settings.luckyWheel.removeAfterSpin}
-                season={settings.liturgicalSeason}
-                reduceMotion={settings.reduceMotion}
-                onPegTick={handlePegTick}
-                fallback={fallback2DWheel}
-              />
-            </Suspense>
-          ) : (
-            fallback2DWheel
-          )}
+          {fallback2DWheel}
 
           {/* Live Overlay Badge directly over wheel when stopped on winning slice */}
           {pendingRevealLabel && (

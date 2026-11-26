@@ -1,6 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { Quiz, Question, SavedGameSession } from '@/types/quiz';
 import { AiQuizDraftRecord } from '@/types/aiQuiz';
+import { Lesson } from '@/types/lesson';
+import { SlideDeck } from '@/types/slides';
 import { SEED_QUIZZES, SEED_QUESTIONS } from './seedData';
 
 export interface CustomCategoryRecord {
@@ -26,6 +28,8 @@ export class LittleFaithDatabase extends Dexie {
   kvStore!: EntityTable<KeyValueRecord, 'key'>;
   gameSessions!: EntityTable<PersistedSessionRecord, 'id'>;
   aiDrafts!: EntityTable<AiQuizDraftRecord, 'id'>;
+  lessons!: EntityTable<Lesson, 'id'>;
+  slideDecks!: EntityTable<SlideDeck, 'id'>;
 
   constructor(dbName = 'LittleFaithQuizDB') {
     super(dbName);
@@ -72,6 +76,28 @@ export class LittleFaithDatabase extends Dexie {
           updatedAt: new Date().toISOString(),
         });
       });
+
+    // Existing records and historical game sessions remain intact.
+    this.version(4).stores({
+      quizzes: 'id, title, category, updatedAt, createdAt',
+      questions: 'id, quizId, orderIndex',
+      customCategories: 'id, &name',
+      kvStore: 'key',
+      gameSessions: 'id, quizId, gameMode, savedAt',
+      aiDrafts: 'id, updatedAt',
+      lessons: 'id, bookId, grade, number, title, status, updatedAt',
+    });
+
+    this.version(5).stores({
+      quizzes: 'id, title, category, updatedAt, createdAt',
+      questions: 'id, quizId, orderIndex',
+      customCategories: 'id, &name',
+      kvStore: 'key',
+      gameSessions: 'id, quizId, gameMode, savedAt',
+      aiDrafts: 'id, updatedAt',
+      lessons: 'id, bookId, grade, number, title, status, updatedAt',
+      slideDecks: 'id, updatedAt',
+    });
   }
 }
 

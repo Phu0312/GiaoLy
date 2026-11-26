@@ -7,12 +7,10 @@ import {
   detectPromptInjectionPatterns,
   sanitizeLogMessage,
 } from '../../api/_lib/security';
-import { createExtractHandler } from '../../api/ai/extract';
 import { createGenerateHandler } from '../../api/ai/generate';
 import { createRegenerateHandler } from '../../api/ai/regenerate';
 import { buildGenerateMessages } from '../../api/_lib/prompts';
 import { callGroqStructuredJson } from '../../api/_lib/groqClient';
-import { DocumentReaderProvider } from '../../api/_lib/documentReader/providerRegistry';
 
 function createMockRes() {
   const headers: Record<string, string> = {};
@@ -106,9 +104,8 @@ describe('AI Quiz Security Tests – API Key, Auth, Origin, Rate Limit & Prompt 
       maxConcurrency: 2,
     });
 
-    const handler = createExtractHandler({
+    const handler = createGenerateHandler({
       rateLimiter: limiter,
-      documentReader: new DocumentReaderProvider({ env: {} }),
       accessCodeOverride: 'giao-ly-2026',
       getConfig: () => ({
         apiKey: 'gsk_test_secret_value_should_never_leak',
@@ -119,25 +116,24 @@ describe('AI Quiz Security Tests – API Key, Auth, Origin, Rate Limit & Prompt 
       }),
       callGroq: async () => ({
         parsedJson: {
-          pages: [
+          sufficientContent: true,
+          insufficientReason: '',
+          suggestedMaxQuestions: 1,
+          questions: [
             {
-              pageNumber: 1,
-              lessonTitle: 'Bài 1',
-              mainSummary: 'Tóm tắt',
-              blocks: [
-                {
-                  id: 'p1-b1',
-                  pageNumber: 1,
-                  kind: 'paragraph',
-                  text: 'Chúa yêu thương thiếu nhi.',
-                  needsReview: false,
-                },
-              ],
-              keyPoints: [],
-              catechismTerms: [],
-              quotes: [],
-              uncertainSegments: [],
-              hasUnreadableParts: false,
+              content: 'Chúa yêu thương ai?',
+              optionA: 'Thiếu nhi và mọi người',
+              optionB: 'Đáp án nhiễu 1',
+              optionC: 'Đáp án nhiễu 2',
+              optionD: 'Đáp án nhiễu 3',
+              correctAnswer: 'A',
+              explanation: 'Chúa yêu thương thiếu nhi.',
+              difficulty: 'Dễ',
+              suggestedCategory: 'Giáo lý',
+              bibleVerse: '',
+              sourcePage: 1,
+              sourceBlockId: 'p1-b1',
+              sourceExcerpt: 'Chúa yêu thương thiếu nhi và mọi người trong cuộc sống hằng ngày.',
             },
           ],
         },
@@ -145,19 +141,39 @@ describe('AI Quiz Security Tests – API Key, Auth, Origin, Rate Limit & Prompt 
           promptTokens: 100,
           completionTokens: 50,
           totalTokens: 150,
-          model: 'qwen/qwen3.8-27b',
+          model: 'openai/gpt-oss-120b',
         },
       }),
     });
 
     const validBody = {
-      pages: [
+      extractedPages: [
         {
           pageNumber: 1,
-          mimeType: 'image/jpeg',
-          imageDataUrl: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/',
+          lessonTitle: 'Bài 1',
+          mainSummary: 'Tóm tắt',
+          blocks: [
+            {
+              id: 'p1-b1',
+              pageNumber: 1,
+              kind: 'paragraph',
+              text: 'Chúa yêu thương thiếu nhi và mọi người trong cuộc sống hằng ngày.',
+              needsReview: false,
+            },
+          ],
+          keyPoints: [],
+          catechismTerms: [],
+          quotes: [],
+          uncertainSegments: [],
+          hasUnreadableParts: false,
         },
       ],
+      config: {
+        totalQuestions: 1,
+        easyCount: 1,
+        mediumCount: 0,
+        hardCount: 0,
+      },
     };
 
     // Sai mã truy cập -> 401

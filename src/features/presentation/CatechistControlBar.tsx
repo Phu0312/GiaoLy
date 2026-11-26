@@ -343,7 +343,7 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
                   <label className="flex items-center justify-between cursor-pointer font-medium text-slate-700">
                     <span className="inline-flex items-center gap-1.5">
                       <Heart className="w-3.5 h-3.5 text-rose-500" />
-                      Thiên Thần Nhỏ 3D
+                      Thiên Thần Nhỏ
                     </span>
                     <input
                       type="checkbox"
@@ -363,7 +363,7 @@ export const CatechistControlBar: React.FC<CatechistControlBarProps> = ({
                   <label className="flex items-center justify-between cursor-pointer font-medium text-slate-700">
                     <span className="inline-flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                      Giảm hiệu ứng 3D
+                      Giảm chuyển động
                     </span>
                     <input
                       type="checkbox"

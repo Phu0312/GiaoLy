@@ -1,11 +1,8 @@
-import React, { Suspense, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { MessageCircle, VolumeX } from 'lucide-react';
 import { AngelMascotConfig, AngelMoodState } from '@/types/quiz';
 import { ANGEL_MOOD_LABELS, getAngelDialogue } from './angelDialogueEngine';
-import { isWebGLAvailable } from '@/features/three-scene/webglUtils';
 import { LittleAngelMascot } from '@/components/FaithDecorations';
-
-const AngelMascot3D = React.lazy(() => import('./AngelMascot3D'));
 
 interface AngelMascotWidgetProps {
   config: AngelMascotConfig;
@@ -20,7 +17,6 @@ export const AngelMascotWidget: React.FC<AngelMascotWidgetProps> = ({
   config,
   mood,
   customMessage,
-  reduceMotion = false,
   avoidBottomBar = false,
   onToggleDialogue,
 }) => {
@@ -56,7 +52,6 @@ export const AngelMascotWidget: React.FC<AngelMascotWidgetProps> = ({
 
   const sizePx = config.size === 'sm' ? 76 : config.size === 'lg' ? 108 : 90;
   const showBubble = config.showDialogue && !bubbleDismissed;
-  const canUse3D = isWebGLAvailable();
 
   const fallbackSvg = (
     <LittleAngelMascot
@@ -88,18 +83,7 @@ export const AngelMascotWidget: React.FC<AngelMascotWidgetProps> = ({
         className="pointer-events-auto relative rounded-full focus:outline-none hover:scale-105 transition-transform"
       >
         <div className="w-full h-full">
-          {canUse3D ? (
-            <Suspense fallback={fallbackSvg}>
-              <AngelMascot3D
-                mood={mood}
-                reduceMotion={reduceMotion}
-                animationEnabled={config.animationEnabled}
-                fallback={fallbackSvg}
-              />
-            </Suspense>
-          ) : (
-            fallbackSvg
-          )}
+          {fallbackSvg}
         </div>
         <span className="sr-only">{ANGEL_MOOD_LABELS[mood]}</span>
       </button>

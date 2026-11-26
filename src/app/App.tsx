@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Quiz,
   QuizWithQuestions,
@@ -13,23 +13,71 @@ import {
 import { AppShell, PrimaryTab } from '@/components/layout/AppShell';
 import { UserGuideModal } from '@/components/UserGuideModal';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
-import { QuizzesPage } from '@/features/quiz-management/QuizzesPage';
-import { QuizEditorPage } from '@/features/question-editor/QuizEditorPage';
-import { GamesHubPage } from '@/features/game-platform/GamesHubPage';
 import { GameSetupModal } from '@/features/game-settings/GameSetupModal';
-import { GamePresentationPage } from '@/features/game-player/GamePresentationPage';
 import { DeleteConfirmModal } from '@/features/quiz-management/DeleteConfirmModal';
-import { ImportExportModal } from '@/features/import-export/ImportExportModal';
-import { AiQuizWizardPage } from '@/features/ai-quiz-generator/AiQuizWizardPage';
-import { CatechismLibraryPage } from '@/features/catechism-library/CatechismLibraryPage';
-import {
-  exportQuizToExcel,
-  exportQuizToJson,
-} from '@/services/importExportService';
+import { Lesson } from '@/types/lesson';
 import { CUTE_ILLUSTRATIONS } from '@/assets/illustrations';
 import { audioManager } from '@/services/audioManager';
 
-type ActiveView = 'shell' | 'editor' | 'ai-wizard' | 'library' | 'presentation';
+const QuizEditorPage = lazy(() => import('@/features/question-editor/QuizEditorPage').then((m) => ({ default: m.QuizEditorPage })));
+const QuizzesPage = lazy(() => import('@/features/quiz-management/QuizzesPage').then((m) => ({ default: m.QuizzesPage })));
+const GamesHubPage = lazy(() => import('@/features/game-platform/GamesHubPage').then((m) => ({ default: m.GamesHubPage })));
+const LessonsPage = lazy(() => import('@/features/lessons/LessonsPage').then((m) => ({ default: m.LessonsPage })));
+const BackupPage = lazy(() => import('@/features/backup/BackupPage').then((m) => ({ default: m.BackupPage })));
+const SlidesPage = lazy(() => import('@/features/slides/SlidesPage').then((m) => ({ default: m.SlidesPage })));
+const GamePresentationPage = lazy(() => import('@/features/game-player/GamePresentationPage').then((m) => ({ default: m.GamePresentationPage })));
+const ImportExportModal = lazy(() => import('@/features/import-export/ImportExportModal').then((m) => ({ default: m.ImportExportModal })));
+const LessonAiQuizPage = lazy(() => import('@/features/lessons/LessonAiQuizPage').then((m) => ({ default: m.LessonAiQuizPage })));
+const LoadingView = () => <div role="status" className="p-8 text-center text-slate-600">Đang mở…</div>;
+
+class ViewErrorBoundary extends React.Component<
+  { children: React.ReactNode; onReset?: () => void },
+  { hasError: boolean }
+> {
+  constructor(props: { children: React.ReactNode; onReset?: () => void }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="mx-auto my-12 max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm space-y-3">
+          <h2 className="text-lg font-bold text-slate-900">Không tải được màn hình</h2>
+          <p className="text-sm text-slate-600">
+            Phiên bản ứng dụng vừa được cập nhật. Vui lòng tải lại trang (dữ liệu của bạn vẫn an toàn).
+          </p>
+          <div className="flex justify-center gap-2">
+            {this.props.onReset && (
+              <button
+                type="button"
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                onClick={() => {
+                  this.setState({ hasError: false });
+                  this.props.onReset?.();
+                }}
+              >
+                Quay lại
+              </button>
+            )}
+            <button
+              type="button"
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+              onClick={() => window.location.reload()}
+            >
+              Tải lại trang
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+type ActiveView = 'shell' | 'editor' | 'lesson-ai' | 'presentation' | 'backup' | 'slides';
 
 export const App: React.FC = () => {
   const {
@@ -39,6 +87,7 @@ export const App: React.FC = () => {
     searchQuery,
     selectedCategory,
     initialize,
+    refreshQuizzes,
     setSearchQuery,
     setSelectedCategory,
     getQuizWithQuestions,
@@ -64,6 +113,8 @@ export const App: React.FC = () => {
     null
   );
   const [editingQuiz, setEditingQuiz] = useState<QuizWithQuestions | null>(null);
+  const [sourceLessons, setSourceLessons] = useState<Lesson[]>([]);
+  const [createLessonRequest, setCreateLessonRequest] = useState(0);
   const [setupQuiz, setSetupQuiz] = useState<QuizWithQuestions | null>(null);
   const [quizToDelete, setQuizToDelete] = useState<Quiz | null>(null);
   const [showGuideModal, setShowGuideModal] = useState(false);
@@ -90,7 +141,8 @@ export const App: React.FC = () => {
   };
 
   const handleOpenAiWizard = () => {
-    setView('ai-wizard');
+    setActiveTab('lessons');
+    setView('shell');
   };
 
   const handleOpenEditQuiz = async (quiz: Quiz) => {
@@ -141,6 +193,7 @@ export const App: React.FC = () => {
   const handleExportExcel = async (quiz: Quiz) => {
     const full = await getQuizWithQuestions(quiz.id);
     if (!full) return;
+    const { exportQuizToExcel } = await import('@/services/importExportService');
     exportQuizToExcel(full);
     showToast(`Đã xuất file Excel "${full.title}.xlsx"`);
   };
@@ -148,6 +201,7 @@ export const App: React.FC = () => {
   const handleExportJson = async (quiz: Quiz) => {
     const full = await getQuizWithQuestions(quiz.id);
     if (!full) return;
+    const { exportQuizToJson } = await import('@/services/importExportService');
     exportQuizToJson(full);
     showToast(`Đã xuất file JSON "${full.title}.json"`);
   };
@@ -171,7 +225,7 @@ export const App: React.FC = () => {
 
   if (view === 'presentation') {
     return (
-      <GamePresentationPage
+      <Suspense fallback={<LoadingView />}><GamePresentationPage
         onExitToDashboard={() => {
           setSavedSession(loadSavedSessionFromStorage());
           setView('shell');
@@ -181,63 +235,21 @@ export const App: React.FC = () => {
           setActiveTab('games');
           setView('shell');
         }}
-      />
+      /></Suspense>
     );
   }
 
-  if (view === 'ai-wizard') {
-    return (
-      <>
-        {toastMessage && (
-          <div
-            role="status"
-            className="fixed bottom-5 right-5 z-50 rounded-xl border border-emerald-200 bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
-          >
-            {toastMessage}
-          </div>
-        )}
+  if (view === 'backup') return <ViewErrorBoundary onReset={() => setView('shell')}><Suspense fallback={<LoadingView />}><BackupPage onBack={() => setView('shell')} onImported={() => { void refreshQuizzes(); setSavedSession(loadSavedSessionFromStorage()); setView('shell'); }} /></Suspense></ViewErrorBoundary>;
+  if (view === 'slides') return <ViewErrorBoundary onReset={() => { setActiveTab('lessons'); setView('shell'); }}><Suspense fallback={<LoadingView />}><SlidesPage initialLessons={sourceLessons} onBack={() => { setActiveTab('lessons'); setView('shell'); }} /></Suspense></ViewErrorBoundary>;
 
-        <AiQuizWizardPage
-          categories={categories}
-          onAddCustomCategory={addCustomCategory}
-          onBack={() => setView('shell')}
-          onSaveQuiz={async (metadata, questions) => {
-            const created = await createQuiz(metadata, questions);
-            setActiveTab('quizzes');
-            setView('shell');
-            showToast(
-              `Đã lưu bộ AI "${created.title}" (${created.questions.length} câu)!`
-            );
-            return created;
-          }}
-          onSaveAndPlay={async (metadata, questions) => {
-            const created = await createQuiz(metadata, questions);
-            setSetupQuiz(created);
-            setActiveTab('quizzes');
-            setView('shell');
-            showToast(
-              `Đã lưu bộ AI "${created.title}" — chọn chế độ chơi để bắt đầu!`
-            );
-          }}
-        />
-      </>
-    );
-  }
-
-  if (view === 'library') {
-    return <CatechismLibraryPage
-      onBack={() => setView('shell')}
-      onSaveQuiz={async (metadata, questions) => {
+  if (view === 'lesson-ai') {
+    return <ViewErrorBoundary onReset={() => { setActiveTab('lessons'); setView('shell'); }}><Suspense fallback={<LoadingView />}><LessonAiQuizPage lessons={sourceLessons} onBack={() => { setActiveTab('lessons'); setView('shell'); }}
+      onSave={async (metadata, questions, play) => {
         const created = await createQuiz(metadata, questions);
         setActiveTab('quizzes'); setView('shell');
+        if (play) setSetupQuiz(created);
         showToast(`Đã lưu bộ câu hỏi "${created.title}".`);
-        return created;
-      }}
-      onSaveAndPlay={async (metadata, questions) => {
-        const created = await createQuiz(metadata, questions);
-        setSetupQuiz(created); setActiveTab('quizzes'); setView('shell');
-      }}
-    />;
+      }} /></Suspense></ViewErrorBoundary>;
   }
 
   if (view === 'editor') {
@@ -252,7 +264,7 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        <QuizEditorPage
+        <Suspense fallback={<LoadingView />}><QuizEditorPage
           initialQuiz={editingQuiz}
           categories={categories}
           onAddCustomCategory={addCustomCategory}
@@ -272,7 +284,7 @@ export const App: React.FC = () => {
             setEditingQuiz(saved);
             setSetupQuiz(saved);
           }}
-        />
+        /></Suspense>
 
         <GameSetupModal
           open={setupQuiz !== null}
@@ -298,6 +310,7 @@ export const App: React.FC = () => {
       liturgicalSeason={settings.liturgicalSeason}
       onLiturgicalSeasonChange={handleLiturgicalSeasonChange}
       onOpenGuide={() => setShowGuideModal(true)}
+      onOpenBackup={() => setView('backup')}
     >
       {toastMessage && (
         <div
@@ -310,12 +323,13 @@ export const App: React.FC = () => {
 
       {activeTab === 'home' && (
         <>
-        <div className="mx-auto max-w-6xl px-4 pt-5"><button type="button" onClick={() => setView('library')} className="rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow hover:bg-blue-700">Thư viện giáo lý · Tạo câu hỏi từ PowerPoint</button></div>
         <DashboardPage
           quizzes={quizzes}
           isLoading={isLoading}
           savedSession={savedSession}
           onCreateNew={handleOpenCreateQuiz}
+          onCreateLesson={() => { setCreateLessonRequest((n) => n + 1); setActiveTab('lessons'); }}
+          onOpenLessons={() => setActiveTab('lessons')}
           onOpenAiWizard={handleOpenAiWizard}
           onOpenGamesHub={handleChooseGameMode}
           onOpenAllQuizzes={() => setActiveTab('quizzes')}
@@ -336,8 +350,11 @@ export const App: React.FC = () => {
         </>
       )}
 
+      {activeTab === 'lessons' && <Suspense fallback={<LoadingView />}><LessonsPage createRequest={createLessonRequest} onCreateHandled={() => setCreateLessonRequest(0)} onGenerateQuestions={(lessons) => { setSourceLessons(lessons); setView('lesson-ai'); }} onOpenSlides={(lessons) => { setSourceLessons(lessons); setView('slides'); }} /></Suspense>}
+
       {activeTab === 'quizzes' && (
-        <QuizzesPage
+        <>
+        <Suspense fallback={<LoadingView />}><QuizzesPage
           quizzes={quizzes}
           categories={categories}
           isLoading={isLoading}
@@ -359,11 +376,12 @@ export const App: React.FC = () => {
           onDeleteQuiz={(q) => setQuizToDelete(q)}
           onExportExcel={handleExportExcel}
           onExportJson={handleExportJson}
-        />
+        /></Suspense>
+        </>
       )}
 
       {activeTab === 'games' && (
-        <GamesHubPage
+        <Suspense fallback={<LoadingView />}><GamesHubPage
           quizzes={quizzes}
           preselectedQuizId={hubPreselectedQuizId}
           settings={settings}
@@ -374,7 +392,7 @@ export const App: React.FC = () => {
             setView('presentation');
           }}
           onCreateNewQuiz={handleOpenCreateQuiz}
-        />
+        /></Suspense>
       )}
 
       {/* Quick Pre-Game Setup Modal (from QuizCard "Chơi ngay") */}
@@ -393,7 +411,7 @@ export const App: React.FC = () => {
       />
 
       {/* Import Excel / JSON Modal (from Bộ câu hỏi page) */}
-      <ImportExportModal
+      {showImportModal && <Suspense fallback={<LoadingView />}><ImportExportModal
         open={showImportModal}
         onClose={() => setShowImportModal(false)}
         mode="create-quiz"
@@ -413,7 +431,7 @@ export const App: React.FC = () => {
             `Đã nhập bộ "${created.title}" (${created.questions.length} câu)!`
           );
         }}
-      />
+      /></Suspense>}
 
       {/* Delete Quiz Confirmation Modal */}
       <DeleteConfirmModal

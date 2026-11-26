@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import {
   downloadExcelTemplate,
+  downloadJsonTemplate,
   parseExcelBuffer,
   parseQuizJsonString,
 } from '@/services/importExportService';
@@ -152,16 +153,27 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({
                 * Cột <strong>CorrectAnswer</strong> điền chữ cái <strong>A, B, C</strong> hoặc <strong>D</strong>.
               </p>
             </div>
-            <Button
-              type="button"
-              variant="pastelYellow"
-              size="sm"
-              onClick={downloadExcelTemplate}
-              className="shrink-0"
-            >
-              <Download className="w-4 h-4" />
-              Tải file Excel mẫu
-            </Button>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <Button
+                type="button"
+                variant="pastelYellow"
+                size="sm"
+                onClick={downloadExcelTemplate}
+              >
+                <Download className="w-4 h-4" />
+                Tải Excel mẫu
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={downloadJsonTemplate}
+                className="bg-white"
+              >
+                <FileJson className="w-4 h-4 text-blue-600" />
+                Tải JSON mẫu
+              </Button>
+            </div>
           </div>
         </div>
 

@@ -23,11 +23,13 @@ import { Badge } from '@/components/ui/badge';
 import { LittleAngelMascot } from '@/components/FaithDecorations';
 import { CatechistControlBar } from '@/features/presentation/CatechistControlBar';
 import { CompletionScreen } from './CompletionScreen';
-import { MysteryTilesGameView } from '@/features/mystery-tiles/MysteryTilesGameView';
-import { LuckyWheelGameView } from '@/features/lucky-wheel/LuckyWheelGameView';
-import { MountSinaiGameView } from '@/features/mount-sinai/MountSinaiGameView';
 import { AngelMascotWidget } from '@/features/angel-mascot/AngelMascotWidget';
-import { SurpriseGiftModal } from '@/features/surprise-gifts/SurpriseGiftModal';
+
+// Historical sessions keep their original renderer. New sessions only load ABCD.
+const MysteryTilesGameView = React.lazy(() => import('@/features/mystery-tiles/MysteryTilesGameView').then((m) => ({ default: m.MysteryTilesGameView })));
+const LuckyWheelGameView = React.lazy(() => import('@/features/lucky-wheel/LuckyWheelGameView').then((m) => ({ default: m.LuckyWheelGameView })));
+const MountSinaiGameView = React.lazy(() => import('@/features/mount-sinai/MountSinaiGameView').then((m) => ({ default: m.MountSinaiGameView })));
+const SurpriseGiftModal = React.lazy(() => import('@/features/surprise-gifts/SurpriseGiftModal').then((m) => ({ default: m.SurpriseGiftModal })));
 
 interface GamePresentationPageProps {
   onExitToDashboard: () => void;
@@ -395,7 +397,7 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
       </header>
 
       {/* 2. MAIN CENTER STAGE */}
-      {phase === 'completed' ? (
+      <React.Suspense fallback={<div role="status" className="p-8 text-center">Đang mở phiên chơi…</div>}>{phase === 'completed' ? (
         <CompletionScreen
           quizTitle={quizTitle}
           quizCategory={quizCategory}
@@ -531,8 +533,8 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
             </div>
           </div>
 
-          {/* 4 ANSWER CARDS (2x2 High-Contrast Classroom Grid) */}
-          <div className="h-full w-full min-h-0 grid grid-cols-2 grid-rows-2 gap-3 sm:gap-4">
+          {/* 4 ANSWER CARDS (Responsive 1-col on mobile phones, 2x2 on tablet/desktop) */}
+          <div className="h-full w-full min-h-0 grid grid-cols-1 sm:grid-cols-2 sm:grid-rows-2 gap-2.5 sm:gap-4 overflow-y-auto sm:overflow-hidden">
             {OPTION_KEYS.map((key) => {
               const optionText = currentQuestion.options[key];
               const isSelectedByChild = selectedOption === key;
@@ -607,7 +609,7 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
             })}
           </div>
         </main>
-      )}
+      )}</React.Suspense>
 
       {/* 3. MINIMAL CATECHIST CONTROL BAR AT BOTTOM */}
       {phase !== 'completed' && (
@@ -651,7 +653,7 @@ export const GamePresentationPage: React.FC<GamePresentationPageProps> = ({
           })
         }
       />
-      <SurpriseGiftModal />
+      {settings.surpriseGift.enabled && <React.Suspense fallback={null}><SurpriseGiftModal /></React.Suspense>}
     </div>
   );
 };

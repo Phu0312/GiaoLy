@@ -32,14 +32,15 @@ describe('Integration Test – Full Flow: Tạo bộ câu hỏi → Thêm câu h
       ).toBeGreaterThan(0);
     });
 
-    // 2. Bấm "Tạo bộ câu hỏi mới"
-    const createButtons = screen.getAllByRole('button', {
+    // 2. Mở Bộ câu hỏi và tạo bộ mới
+    await user.click(screen.getByTestId('nav-quizzes'));
+    const createButtons = await screen.findAllByRole('button', {
       name: /Tạo bộ câu hỏi mới/i,
     });
     await user.click(createButtons[0]);
 
     // 3. Nhập thông tin Bộ câu hỏi mới
-    const titleInput = screen.getByLabelText(/Tên bộ câu hỏi/i);
+    const titleInput = await screen.findByLabelText(/Tên bộ câu hỏi/i);
     await user.clear(titleInput);
     await user.type(titleInput, 'Đố vui Giáo lý Khai Tâm');
 
@@ -71,13 +72,13 @@ describe('Integration Test – Full Flow: Tạo bộ câu hỏi → Thêm câu h
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Cài đặt trước khi trình chiếu/i)
+        screen.getByText(/Đố vui giáo lý ABCD/i)
       ).toBeInTheDocument();
     });
 
     // 7. Bấm "Bắt đầu trình chiếu (2 câu)"
     await user.click(
-      screen.getByRole('button', { name: /Bắt đầu trình chiếu/i })
+      screen.getByRole('button', { name: /^Bắt đầu$/i })
     );
 
     // 8. Màn hình chơi hiện Câu hỏi số 1
@@ -141,168 +142,14 @@ describe('Integration Test – Full Flow: Tạo bộ câu hỏi → Thêm câu h
     ).toBeInTheDocument();
   });
 
-  it('Luồng 2, 5 & 6: Đổi mùa phụng vụ từ thanh điều hướng → Trang Trò chơi → Chọn Lật ô bí mật → Mở ô → Hiện đáp án → Mở Hộp Quà Yêu Thương', async () => {
+  it('Trang trò chơi chỉ cho bắt đầu ABCD', async () => {
     const user = userEvent.setup({ delay: null });
     render(<App />);
-
-    await waitFor(() => {
-      expect(
-        screen.getAllByText('Bé tìm hiểu về Chúa Giêsu').length
-      ).toBeGreaterThan(0);
-    });
-
-    // Luồng 5: Đổi mùa phụng vụ sang Giáng Sinh qua menu Mùa phụng vụ trên AppShell
-    await user.click(screen.getByTestId('nav-liturgical-trigger'));
-    await user.click(screen.getByTestId('liturgical-option-christmas'));
-    expect(useGameStore.getState().settings.liturgicalSeason).toBe('christmas');
-
-    // Chuyển sang Trang Trò chơi (3 khu vực điều hướng chính)
-    const chooseModeBtns = screen.getAllByRole('button', {
-      name: /Chọn trò chơi/i,
-    });
-    await user.click(chooseModeBtns[0]);
-
-    await waitFor(() => {
-      expect(screen.getByTestId('games-hub-page')).toBeInTheDocument();
-    });
-
-    // Luồng 2: Chọn "Lật ô bí mật" & Bắt đầu trò chơi ngay
-    await user.click(screen.getByTestId('game-mode-card-mystery-tiles'));
-    await user.click(screen.getByTestId('games-hub-start-btn'));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('mystery-tiles-view')).toBeInTheDocument();
-    });
-
-    expect(screen.getByTestId('game-presentation-root')).toHaveAttribute(
-      'data-liturgical-season',
-      'christmas'
-    );
-
-    // Mở Ô số 1 (2D fallback tự động kích hoạt khi môi trường không có WebGL)
-    await user.click(screen.getByTestId('mystery-tile-1'));
-    await waitFor(() => {
-      expect(screen.getByTestId('shared-question-modal')).toBeInTheDocument();
-    });
-
-    expect(screen.queryByTestId('modal-correct-badge-A')).not.toBeInTheDocument();
-    await user.click(screen.getByTestId('modal-reveal-answer-btn'));
-
-    await user.click(screen.getByTestId('return-to-tiles-btn'));
-    expect(screen.getByTestId('mystery-tile-1')).toHaveAttribute(
-      'data-status',
-      'completed'
-    );
-
-    await user.click(screen.getByTestId('reveal-secret-picture-btn'));
-    expect(
-      screen.getByTestId('secret-picture-revealed-banner')
-    ).toBeInTheDocument();
-
-    // Luồng 6: Mở Hộp Quà Yêu Thương từ thanh điều khiển Giáo lý viên
-    await user.click(screen.getByTestId('open-surprise-gift-btn'));
-    await waitFor(() => {
-      expect(screen.getByTestId('surprise-gift-modal')).toBeInTheDocument();
-    });
-    await user.click(screen.getByTestId('open-gift-lid-btn'));
-    expect(screen.getByTestId('gift-reward-label')).toBeInTheDocument();
-    await user.click(screen.getByTestId('claim-gift-reward-btn'));
-    expect(screen.getByTestId('gift-claimed-badge')).toBeInTheDocument();
-    await user.click(screen.getByTestId('close-gift-modal-btn'));
-    expect(screen.queryByTestId('surprise-gift-modal')).not.toBeInTheDocument();
-  });
-
-  it('Luồng 3: Chọn Vòng quay may mắn trên Trang Trò chơi → Quay → Dừng đúng ô → Mở câu hỏi → Hiện đáp án → Quay lượt tiếp', async () => {
-    const user = userEvent.setup({ delay: null });
-    useGameStore.getState().updateSettings({ reduceMotion: true });
-    render(<App />);
-
-    await waitFor(() => {
-      expect(
-        screen.getAllByText('Bé tìm hiểu về Chúa Giêsu').length
-      ).toBeGreaterThan(0);
-    });
-
     await user.click(screen.getByTestId('nav-games'));
-    await waitFor(() => {
-      expect(screen.getByTestId('games-hub-page')).toBeInTheDocument();
-    });
-
-    await user.click(screen.getByTestId('game-mode-card-lucky-wheel'));
-    await user.click(screen.getByTestId('games-hub-start-btn'));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('lucky-wheel-view')).toBeInTheDocument();
-    });
-
-    // Chọn thời gian quay 8s từ màn hình Vòng quay
-    await user.click(screen.getByTestId('wheel-duration-8000'));
-    expect(useGameStore.getState().settings.luckyWheel.spinDurationMs).toBe(8000);
-
-    await user.click(screen.getByTestId('spin-wheel-btn'));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('shared-question-modal')).toBeInTheDocument();
-    });
-
-    await user.click(screen.getByTestId('modal-reveal-answer-btn'));
-    await user.click(screen.getByTestId('return-to-wheel-btn'));
-
-    expect(screen.queryByTestId('shared-question-modal')).not.toBeInTheDocument();
-    expect(screen.getByTestId('wheel-result-banner')).toBeInTheDocument();
-  });
-
-  it('Luồng 4 & Thư viện Bộ câu hỏi: Hành trình núi Sinai + Mở trang Bộ câu hỏi & Nhập Excel/JSON', async () => {
-    const user = userEvent.setup({ delay: null });
-    useGameStore.getState().updateSettings({
-      mountSinai: {
-        stationCount: 5,
-        wrongAnswerPolicy: 'stay',
-        soundEnabled: true,
-        showLabels: true,
-      },
-    });
-    render(<App />);
-
-    await waitFor(() => {
-      expect(
-        screen.getAllByText('Bé tìm hiểu về Chúa Giêsu').length
-      ).toBeGreaterThan(0);
-    });
-
-    // Kiểm tra mục "Bộ câu hỏi" & mở Import Excel/JSON modal vẫn hoạt động đầy đủ
-    await user.click(screen.getByTestId('nav-quizzes'));
-    await user.click(screen.getByTestId('open-import-modal-btn'));
-    expect(
-      screen.getByText(/Nhập câu hỏi từ Excel hoặc JSON/i)
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Hủy bỏ/i }));
-
-    // Sang mục "Trò chơi" -> Hành trình núi Sinai
-    await user.click(screen.getByTestId('nav-games'));
-    await user.click(screen.getByTestId('game-mode-card-mount-sinai'));
-    await user.click(screen.getByTestId('games-hub-start-btn'));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('mount-sinai-view')).toBeInTheDocument();
-    });
-
-    expect(screen.getByTestId('sinai-pilgrim-avatar')).toHaveAttribute(
-      'data-station',
-      '1'
-    );
-
-    await user.click(screen.getByTestId('open-sinai-station-btn'));
-    await waitFor(() => {
-      expect(screen.getByTestId('shared-question-modal')).toBeInTheDocument();
-    });
-
-    await user.click(screen.getByTestId('modal-reveal-answer-btn'));
-    await user.click(screen.getByTestId('sinai-confirm-correct-btn'));
-
-    expect(screen.getByTestId('sinai-pilgrim-avatar')).toHaveAttribute(
-      'data-station',
-      '2'
-    );
+    expect(await screen.findByText('Đố vui giáo lý ABCD')).toBeInTheDocument();
+    expect(screen.queryByText('Lật ô bí mật')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Bắt đầu trình chiếu' }));
+    await waitFor(() => expect(screen.getByTestId('presentation-question-content')).toBeInTheDocument());
+    expect(useGameStore.getState().settings.gameMode).toBe('classic-quiz');
   });
 });

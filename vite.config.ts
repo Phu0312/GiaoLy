@@ -35,11 +35,10 @@ function localAiApiMiddleware(): Plugin {
       server.middlewares.use(async (req, res, next) => {
         const pathname = (req.url || '').split('?')[0];
         const routeMap: Record<string, string> = {
-          '/api/ai/extract': '/api/ai/extract.ts',
-          '/api/ai/compare-ocr': '/api/ai/compare-ocr.ts',
           '/api/ai/generate': '/api/ai/generate.ts',
           '/api/ai/regenerate': '/api/ai/regenerate.ts',
-          '/api/catechism/library': '/api/catechism/library.ts',
+          '/api/ai/slides': '/api/ai/slides.ts',
+          '/api/ai/illustration': '/api/ai/illustration.ts',
         };
 
         const targetModule = routeMap[pathname];
@@ -76,6 +75,9 @@ function localAiApiMiddleware(): Plugin {
 
 export default defineConfig({
   plugins: [react(), localAiApiMiddleware()],
+  optimizeDeps: {
+    include: ['pptxgenjs', 'xlsx'],
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -86,12 +88,8 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            if (id.includes('three') || id.includes('@react-three')) return 'three';
-            if (id.includes('pdfjs-dist')) return 'pdfjs';
-            if (id.includes('tesseract.js')) return 'tesseract';
             if (id.includes('xlsx')) return 'xlsx';
-            if (id.includes('framer-motion') || id.includes('canvas-confetti')) return 'motion';
-            return 'vendor';
+            return undefined;
           }
         },
       },

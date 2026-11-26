@@ -113,7 +113,7 @@ export const QuizzesPage: React.FC<QuizzesPageProps> = ({
             onClick={onOpenAiWizard}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            Tạo bằng AI
+            Chọn bài để tạo câu hỏi AI
           </Button>
           <Button type="button" variant="default" size="default" onClick={onCreateNew}>
             <Plus className="w-4 h-4" />

@@ -12,7 +12,7 @@ export const ageGroupSchema = z.enum([
 export const MAX_IMAGE_DATA_URL_CHARS = 2_400_000;
 export const MAX_EXTRACT_PAGES_PER_BATCH = 2;
 export const MAX_GENERATE_SOURCE_CHARS = 60_000;
-export const MAX_GENERATE_BATCH_SIZE = 6;
+export const MAX_GENERATE_BATCH_SIZE = 5;
 
 export const extractPageInputSchema = z.object({
   pageNumber: z.number().int().min(1).max(30),

@@ -24,25 +24,18 @@ import {
   computeExtraSpinsForDuration,
   computeTargetRotationForSegment,
   computeWheelAngleAtElapsed,
-  cssDegToThreeZRad,
   getSegmentIndexAtRotation,
   selectWheelSegment,
 } from '@/features/lucky-wheel/luckyWheelEngine';
 import {
   advanceSinaiStation,
   buildSinaiStations,
-  mapSinaiStationTo3D,
 } from '@/features/mount-sinai/mountSinaiEngine';
 import { getAngelDialogue } from '@/features/angel-mascot/angelDialogueEngine';
 import {
   LITURGICAL_SEASONS,
   suggestLiturgicalSeasonForDate,
 } from '@/utils/themes';
-import {
-  isWebGLAvailable,
-  resetWebGLAvailabilityCache,
-} from '@/features/three-scene/webglUtils';
-import { LITURGICAL_3D_THEMES } from '@/features/three-scene/liturgical3DThemes';
 import { mergeWithDefaultSettings } from '@/stores/gameStore';
 
 describe('Unit Tests – Bé Vui Học Giáo Lý (Little Faith Quiz)', () => {
@@ -836,38 +829,7 @@ describe('Unit Tests – Bé Vui Học Giáo Lý (Little Faith Quiz)', () => {
     expect(migrated.mysteryTiles.tileCount).toBe(9);
   });
 
-  // 24. Kiểm tra hệ thống 3D utilities: WebGL fallback an toàn, tọa độ Núi Sinai 3D, góc quay 3D & Theme 3D Mùa Phụng Vụ
-  it('21. Hệ thống 3D: isWebGLAvailable an toàn trong môi trường không có WebGL, tọa độ Núi Sinai tăng dần, góc quay 3D khớp kim & 6 mùa phụng vụ 3D', () => {
-    resetWebGLAvailabilityCache();
-    expect(typeof isWebGLAvailable()).toBe('boolean');
-    expect(isWebGLAvailable()).toBe(false);
-
-    // Kiểm tra 6 mùa phụng vụ 3D & Mùa Chay dùng chế độ tiết chế gentleMotion
-    const seasons = ['default', 'advent', 'christmas', 'lent', 'easter', 'ordinary'] as const;
-    seasons.forEach((s) => {
-      expect(LITURGICAL_3D_THEMES[s]).toBeDefined();
-      expect(LITURGICAL_3D_THEMES[s].skyColor).toMatch(/^#/);
-    });
-    expect(LITURGICAL_3D_THEMES.lent.gentleMotion).toBe(true);
-
-    // Kiểm tra góc quay 3D cssDegToThreeZRad giữ nguyên tỷ lệ đối dấu với đồng hồ 2D
-    expect(cssDegToThreeZRad(0)).toBe(-0);
-    expect(cssDegToThreeZRad(180)).toBeCloseTo(-Math.PI, 6);
-    expect(cssDegToThreeZRad(360)).toBeCloseTo(-Math.PI * 2, 6);
-
-    // Kiểm tra tọa độ Núi Sinai 3D tăng dần theo chiều cao Y cho 5, 10, 15 trạm
-    [5, 10, 15].forEach((count) => {
-      let prevY = -Infinity;
-      for (let i = 0; i < count; i++) {
-        const [x, y, z] = mapSinaiStationTo3D(i, count);
-        expect(Number.isFinite(x)).toBe(true);
-        expect(Number.isFinite(y)).toBe(true);
-        expect(Number.isFinite(z)).toBe(true);
-        expect(y).toBeGreaterThanOrEqual(prevY);
-        prevY = y;
-      }
-    });
-
+  it('phiên trò chơi cũ giữ được mốc và phép nội suy vòng quay 2D', () => {
     // Kiểm tra 5 cột mốc đặc biệt Núi Sinai luôn phân bố duy nhất không bị trùng
     const stations10 = buildSinaiStations(10, 10);
     const specialTitles10 = stations10

@@ -61,7 +61,7 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
     frequency: 'always',
   },
   surpriseGift: {
-    enabled: true,
+    enabled: false,
     triggerMode: 'manual',
     soundEnabled: true,
     effectEnabled: true,
@@ -188,12 +188,12 @@ export function createInitialModeProgress(
   playableQuestions: PlayableQuestion[],
   settings: GameSettings
 ): ModeSpecificProgress {
-  const tiles = buildMysteryTiles(playableQuestions.length, settings.mysteryTiles);
-  const wheelSegments = buildWheelSegments(playableQuestions, settings.luckyWheel);
-  const sinaiStations = buildSinaiStations(
-    settings.mountSinai.stationCount,
-    playableQuestions.length
-  );
+  const tiles = settings.gameMode === 'mystery-tiles'
+    ? buildMysteryTiles(playableQuestions.length, settings.mysteryTiles) : [];
+  const wheelSegments = settings.gameMode === 'lucky-wheel'
+    ? buildWheelSegments(playableQuestions, settings.luckyWheel) : [];
+  const sinaiStations = settings.gameMode === 'mount-sinai'
+    ? buildSinaiStations(settings.mountSinai.stationCount, playableQuestions.length) : [];
 
   return {
     tiles,

@@ -46,7 +46,7 @@ export const PopoverMenu: React.FC<PopoverMenuProps> = ({
       {open && (
         <div
           className={cn(
-            'absolute z-50 min-w-[200px] rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg',
+            'absolute z-50 min-w-[200px] max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl',
             align === 'right' ? 'right-0' : 'left-0',
             position === 'top' ? 'bottom-full mb-2' : 'top-full mt-2',
             menuClassName

@@ -52,7 +52,7 @@ export const LiturgicalSelector: React.FC<LiturgicalSelectorProps> = ({
             Mùa Phụng Vụ
           </h4>
           <p className="text-xs text-slate-500">
-            Điều chỉnh ánh sáng, sắc màu và cảnh vật 3D theo lịch phụng vụ
+            Điều chỉnh sắc màu giao diện trình chiếu theo lịch phụng vụ
           </p>
         </div>
 

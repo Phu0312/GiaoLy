@@ -138,7 +138,8 @@ export async function renderVideo(
     const starts = durations.map((_, index) => durations.slice(0, index).reduce((sum, item) => sum + item, 0));
     const totalSeconds = durations.reduce((sum, item) => sum + item, 0);
     stream = canvas.captureStream(FPS);
-    destination.stream.getAudioTracks().forEach((track) => stream?.addTrack(track));
+    // Chrome ghi ra tệp trống nếu có kênh âm thanh nhưng không nguồn nào phát vào.
+    if (audios.some(Boolean)) destination.stream.getAudioTracks().forEach((track) => stream?.addTrack(track));
     recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3_000_000 });
     const chunks: Blob[] = [];
     recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
